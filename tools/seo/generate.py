@@ -32,10 +32,11 @@ import urllib.request
 
 BACKEND = os.environ.get("W2N_BACKEND", "https://watchtogether-backend-zxwy.onrender.com").rstrip("/")
 SITE = "https://watch2night.com"
+PLAY_URL = "https://play.google.com/store/apps/details?id=com.watch2night.app"
 ROOT = pathlib.Path(os.environ.get("W2N_SITE_ROOT", pathlib.Path(__file__).resolve().parents[2]))
 CACHE_FILE = ROOT / "tools" / "seo" / "overview_cache.json"
 
-MAX_SERVICES_PER_COUNTRY = 6     # pilot size; top of the backend's list for that country
+MAX_SERVICES_PER_COUNTRY = 10    # top of the backend's list for that country
 NEW_ITEMS = 12                   # per type (movies / series) on "new" pages
 REQUEST_GAP_SECONDS = float(os.environ.get("W2N_GAP", "2.3"))  # backend allows 30 requests/min per IP — stay under it
 MAX_TRANSLATIONS_PER_RUN = 300   # Polish descriptions fetched per run (cached afterwards)
@@ -83,6 +84,15 @@ TXT = {
         "rating": "Ocena",
         "home": "Strona główna", "legal": "Informacje prawne i prywatność",
         "series_years": "serial",
+        "hdr_cta": "Otwórz Watch2Night",
+        "sticky_text": "Nie wiesz, co wybrać?",
+        "sticky_btn": "Przesuwaj propozycje →",
+        "about_title": "Czym jest Watch2Night?",
+        "about_steps": ["Wybierasz swoje serwisy streamingowe i nastrój.",
+                        "Przesuwasz propozycje: zostawiasz te, które Ci się podobają.",
+                        "W minutę masz listę na dziś wieczór — za darmo, bez rejestracji."],
+        "about_btn": "Wypróbuj teraz",
+        "play": "Pobierz aplikację na Androida",
     },
     "en": {
         "top_title": "Top 10 on {svc} {cin} this week – movies & shows | Watch2Night",
@@ -108,6 +118,15 @@ TXT = {
         "rating": "Rating",
         "home": "Home", "legal": "Legal & Privacy",
         "series_years": "series",
+        "hdr_cta": "Open Watch2Night",
+        "sticky_text": "Not sure what to pick?",
+        "sticky_btn": "Swipe through picks →",
+        "about_title": "What is Watch2Night?",
+        "about_steps": ["Pick your streaming services and a mood.",
+                        "Swipe through suggestions and keep the ones you like.",
+                        "Get tonight's shortlist in a minute — free, no sign-up."],
+        "about_btn": "Try it now",
+        "play": "Get the Android app",
     },
 }
 
@@ -212,6 +231,21 @@ ol.titles,ul.titles{list-style:none}
 .svc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;margin-bottom:.7rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
 .svc strong{font-size:1.05rem}
 footer{margin-top:2.5rem;color:var(--muted);font-size:.8rem;text-align:center}
+body{padding-bottom:calc(110px + var(--ad-bottom,0px))}
+.hdr-cta{background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.45rem .9rem;border-radius:999px;white-space:nowrap}
+.about{background:linear-gradient(135deg,#1c2338,#151a28);border:1px solid #3a4466;border-radius:16px;padding:1.1rem 1.2rem;margin:1.6rem 0}
+.about h2{margin:0 0 .6rem;color:var(--amber)}
+.about ol{margin:0 0 .9rem 1.2rem;color:#d7dae5}
+.about li{margin-bottom:.3rem}
+.about .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.about .cta{margin:0}
+.play{color:var(--teal);font-weight:700}
+.stickybar{position:fixed;left:0;right:0;bottom:calc(var(--ad-bottom,0px) + env(safe-area-inset-bottom,0px));z-index:50;
+  background:rgba(12,16,26,.96);border-top:1px solid #3a4466;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;justify-content:center;align-items:center;gap:.8rem;padding:.65rem 1rem;transition:bottom .2s}
+.stickybar span{font-weight:600;font-size:.92rem}
+.stickybar a{background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.6rem 1rem;border-radius:999px;white-space:nowrap;font-size:.92rem}
+@media (max-width:420px){.stickybar span{display:none}.stickybar a{flex:1;text-align:center}}
 @media (max-width:420px){.titles img{width:64px;height:96px}.rank{font-size:1.3rem;min-width:1.6rem}}
 """
 
@@ -222,7 +256,7 @@ def e(s):
     return html.escape(str(s or ""), quote=True)
 
 
-def page_html(lang, title, desc, canonical, body, jsonld=None):
+def page_html(lang, title, desc, canonical, body, jsonld=None, app_link="/"):
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     t = TXT[lang]
     return f"""<!DOCTYPE html>
@@ -244,10 +278,33 @@ def page_html(lang, title, desc, canonical, body, jsonld=None):
 </head>
 <body>
 <div class="page">
-<div class="top"><a class="brand" href="/">Watch2Night</a><a href="/">{e(t['home'])}</a></div>
+<div class="top"><a class="brand" href="/">Watch2Night</a><a class="hdr-cta" href="{e(app_link)}">{e(t['hdr_cta'])}</a></div>
 {body}
 <footer><a href="/">Watch2Night</a> · <a href="/legal.html?lang={lang}">{e(t['legal'])}</a> · Streaming data: Movie of the Night</footer>
 </div>
+<div class="stickybar"><span>{e(t['sticky_text'])}</span><a href="{e(app_link)}">{e(t['sticky_btn'])}</a></div>
+<script>
+/* Keeps the sticky bar ABOVE Google's bottom "anchor" ad when one is shown,
+   and back at the very bottom when there is none (or it was closed). */
+(function(){{
+  var raf=0;
+  function upd(){{
+    raf=0; var h=0;
+    document.querySelectorAll('ins.adsbygoogle').forEach(function(el){{
+      var st=el.getAttribute('data-anchor-status');
+      if(st===null && el.getAttribute('data-anchor-shown')===null) return;
+      if(st==='dismissed') return;
+      var cs=getComputedStyle(el); if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden') return;
+      var r=el.getBoundingClientRect();
+      if(r.height>0 && r.bottom>=window.innerHeight-2 && r.top>window.innerHeight/2) h=Math.max(h, window.innerHeight-r.top);
+    }});
+    document.documentElement.style.setProperty('--ad-bottom', Math.round(h)+'px');
+  }}
+  function later(){{ if(!raf) raf=requestAnimationFrame(upd); }}
+  new MutationObserver(later).observe(document.documentElement,{{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-anchor-status','data-anchor-shown']}});
+  window.addEventListener('resize',later); setInterval(upd,2000); upd();
+}})();
+</script>
 </body>
 </html>
 """
@@ -272,6 +329,14 @@ def title_li(item, lang, cache, rank=None):
     return (f'<li>{rank_html}{img}<div><div class="t-name">{e(item.get("title"))}</div>'
             f'<div class="meta">{e(" · ".join(bits))}</div>'
             f'{f"<p class=ov>{e(ov)}</p>" if ov else ""}</div></li>')
+
+
+def about_box(lang, app_link):
+    t = TXT[lang]
+    steps = "".join(f"<li>{e(x)}</li>" for x in t["about_steps"])
+    return (f'<section class="about"><h2>{e(t["about_title"])}</h2><ol>{steps}</ol>'
+            f'<div class="row"><a class="cta" href="{e(app_link)}">{e(t["about_btn"])}</a>'
+            f'<a class="play" href="{PLAY_URL}" rel="noopener">{e(t["play"])}</a></div></section>')
 
 
 def item_list_ld(name, items, is_series):
@@ -337,6 +402,8 @@ def build_country(region, today, cache):
                         f'<a class="cta" href="/?top10={e(s["id"])}&amp;type=movie">{e(t["cta_top"].format(svc=svc))}</a>',
                         f'<p class="cta-note">{e(t["cta_note"])}</p>']
                 ld = []
+                app_link = f'/?top10={s["id"]}&type=movie'
+                first = True
                 for ctype, label in (("movie", t["movies"]), ("tv_series", t["series"])):
                     items = lists[ctype]
                     if not items:
@@ -344,12 +411,15 @@ def build_country(region, today, cache):
                     body.append(f"<h2>{e(label)}</h2><ol class=\"titles\">")
                     body += [title_li(it, lang, cache, rank=it.get("rank") or i) for i, it in enumerate(items, start=1)]
                     body.append("</ol>")
+                    if first:
+                        body.append(about_box(lang, app_link))
+                        first = False
                     ld.append(item_list_ld(f"{h1} – {label}", items, ctype == "tv_series"))
                 body.append(nav_links(region, services, lang, current_id=s["id"]))
                 url = f'{SITE}/{c["slug"]}/{s["id"]}/top-10/'
                 written.append(write([c["slug"], s["id"], "top-10"], page_html(
                     lang, t["top_title"].format(svc=svc, cin=cin), t["top_desc"].format(svc=svc, cin=cin, date=date),
-                    url, "\n".join(body), ld)))
+                    url, "\n".join(body), ld, app_link=app_link)))
                 print(f"  ✓ {written[-1]}")
             else:
                 print(f"  - {region}/{s['id']} top 10 empty — kept previous page if any")
@@ -365,9 +435,11 @@ def build_country(region, today, cache):
             h1 = t["new_h1"].format(svc=svc, cin=cin)
             body = [f"<h1>{e(h1)}</h1>",
                     f'<p class="intro">{e(t["new_intro"].format(svc=svc, cin=cin, date=date))}</p>',
-                    f'<a class="cta" href="/">{e(t["cta_new"])}</a>',
+                    f'<a class="cta" href="/?platform={e(s["id"])}&amp;type=movie">{e(t["cta_new"])}</a>',
                     f'<p class="cta-note">{e(t["cta_note"])}</p>']
             ld = []
+            app_link = f'/?platform={s["id"]}&type=movie'
+            first = True
             for ctype, label in (("movie", t["movies"]), ("tv_series", t["series"])):
                 items = lists[ctype]
                 if not items:
@@ -375,6 +447,9 @@ def build_country(region, today, cache):
                 body.append(f"<h2>{e(label)}</h2><ul class=\"titles\">")
                 body += [title_li(it, lang, cache) for it in items]
                 body.append("</ul>")
+                if first:
+                    body.append(about_box(lang, app_link))
+                    first = False
                 ld.append(item_list_ld(f"{h1} – {label}", items, ctype == "tv_series"))
             if s["has_top10"]:
                 body.append(f'<div class="links"><a href="/{c["slug"]}/{s["id"]}/top-10/">{e(t["top_link"])} {e(svc)}</a></div>')
@@ -382,7 +457,7 @@ def build_country(region, today, cache):
             url = f'{SITE}/{c["slug"]}/{s["id"]}/{c["new_slug"]}/'
             written.append(write([c["slug"], s["id"], c["new_slug"]], page_html(
                 lang, t["new_title"].format(svc=svc, cin=cin), t["new_desc"].format(svc=svc, cin=cin, date=date),
-                url, "\n".join(body), ld)))
+                url, "\n".join(body), ld, app_link=app_link)))
             print(f"  ✓ {written[-1]}")
         else:
             print(f"  - {region}/{s['id']} new: nothing — kept previous page if any")
@@ -403,6 +478,7 @@ def build_country(region, today, cache):
                 f'<p class="intro">{e(t["hub_intro"].format(date=date))}</p>'
                 f'<a class="cta" href="/">{e(t["cta_new"])}</a><p class="cta-note">{e(t["cta_note"])}</p>'
                 + "".join(rows)
+                + about_box(lang, "/")
                 + f'<h2>{e(t["other_countries"])}</h2><div class="links">{other}</div>')
         written.append(write([c["slug"]], page_html(
             lang, t["hub_title"].format(cin=cin), t["hub_desc"].format(cin=cin), f'{SITE}/{c["slug"]}/', body)))

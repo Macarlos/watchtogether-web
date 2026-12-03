@@ -2109,7 +2109,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.03</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.04</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -4042,6 +4042,7 @@ const TRANSLATIONS = {
     loadPlatformsForRegion(state.region);
   }
 
+  function deepPlatformLink(){ try { return /^[a-z0-9_]{2,30}$/.test((new URLSearchParams(location.search).get('platform') || '').toLowerCase()); } catch(e) { return false; } }
   let resolveRegionReady;
   const regionReady = new Promise(res => { resolveRegionReady = res; setTimeout(res, 5000); });
   fetch(`${BACKEND_URL}/api/detect-region`)
@@ -4069,6 +4070,27 @@ const TRANSLATIONS = {
     regionReady.then(() => {
       state.contentType = deepTop10.type;
       enterTop10WeekMode(deepTop10.service);
+    });
+  }
+
+  // Deep link from the static "new on" / hub pages:
+  //   index.html?platform=netflix&type=movie
+  // starts a normal deck for that one service right away (no mood filter).
+  const deepPlatform = (() => {
+    if (deepTop10) return null;
+    try {
+      const q = new URLSearchParams(location.search);
+      const svc = (q.get('platform') || '').toLowerCase();
+      if (!/^[a-z0-9_]{2,30}$/.test(svc)) return null;
+      return { service: svc, type: q.get('type') === 'tv_series' ? 'tv_series' : 'movie' };
+    } catch(e) { return null; }
+  })();
+  if (deepPlatform) {
+    regionReady.then(() => {
+      state.mode = 'discover';
+      state.contentType = deepPlatform.type;
+      state.platforms = new Set([deepPlatform.service]);
+      goSurpriseMe(false);
     });
   }
 
@@ -4122,7 +4144,7 @@ const TRANSLATIONS = {
   // top-level declarations — including TOUR_STEPS further down — have
   // finished initializing; calling it synchronously from here would hit
   // the same kind of ordering bug the v4.37 crash did.
-  if(!tourHasBeenSeen() && !deepTop10) setTimeout(startTour, 600);
+  if(!tourHasBeenSeen() && !deepTop10 && !deepPlatformLink()) setTimeout(startTour, 600);
   // Previously chips only appeared once loadPlatformsForRegion's fetch
   // succeeded with a non-empty result, so FALLBACK_PLATFORMS was never
   // actually reaching the screen on its own — it just looked like a working
