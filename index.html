@@ -1815,6 +1815,15 @@
         </div>
 
         <div class="path-row" style="margin-top:.85rem;">
+          <button class="path-card" id="btnPickTop10Week">
+            <div class="fan-poster fan-1" data-fan></div>
+            <div class="fan-poster fan-2" data-fan></div>
+            <h3 data-i18n="card_top10week_title">Top 10 of the week</h3>
+            <p data-i18n="card_top10week_desc">The official Top 10 chart, published by the service itself.</p>
+          </button>
+        </div>
+
+        <div class="path-row" style="margin-top:.85rem;">
           <button class="path-card" id="btnPickMovies">
             <div class="fan-poster fan-1" data-fan></div>
             <div class="fan-poster fan-2" data-fan></div>
@@ -2100,7 +2109,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.02</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.03</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -2173,6 +2182,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "Skip the choices — get a random pick instantly.",
     card_top10_title: "Top 10 in your country",
     card_top10_desc: "The most popular picks on one platform right now.",
+    card_top10week_title: "Top 10 of the week",
+    card_top10week_desc: "The official Top 10 chart, published by the service itself.",
+    top10week_question: "Which service's official Top 10?",
     single_platform_question: "Which platform?",
     recently_added_platform_question: "Which platforms?",
     card_recently_added_title: "Recently added",
@@ -2398,6 +2410,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "Sin elegir nada — obtén una recomendación al instante.",
     card_top10_title: "Top 10 en tu país",
     card_top10_desc: "Lo más popular en una plataforma ahora mismo.",
+    card_top10week_title: "Top 10 de la semana",
+    card_top10week_desc: "El Top 10 oficial, publicado por el propio servicio.",
+    top10week_question: "¿El Top 10 oficial de qué servicio?",
     single_platform_question: "¿Qué plataforma?",
     recently_added_platform_question: "¿Qué plataformas?",
     card_recently_added_title: "Recién añadidos",
@@ -2623,6 +2638,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "Sem escolher nada — receba uma sugestão na hora.",
     card_top10_title: "Top 10 no seu país",
     card_top10_desc: "O que há de mais popular em uma plataforma agora.",
+    card_top10week_title: "Top 10 da semana",
+    card_top10week_desc: "O Top 10 oficial, publicado pelo próprio serviço.",
+    top10week_question: "O Top 10 oficial de qual serviço?",
     single_platform_question: "Qual plataforma?",
     recently_added_platform_question: "Quais plataformas?",
     card_recently_added_title: "Adicionados recentemente",
@@ -2848,6 +2866,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "Sans rien choisir — obtenez une suggestion immédiate.",
     card_top10_title: "Top 10 dans votre pays",
     card_top10_desc: "Les titres les plus populaires sur une plateforme, en ce moment.",
+    card_top10week_title: "Top 10 de la semaine",
+    card_top10week_desc: "Le Top 10 officiel, publié par le service lui-même.",
+    top10week_question: "Le Top 10 officiel de quel service ?",
     single_platform_question: "Quelle plateforme ?",
     recently_added_platform_question: "Quelles plateformes ?",
     card_recently_added_title: "Ajoutés récemment",
@@ -3073,6 +3094,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "Ohne Auswahl — sofort einen Vorschlag bekommen.",
     card_top10_title: "Top 10 in deinem Land",
     card_top10_desc: "Die beliebtesten Titel auf einer Plattform, gerade jetzt.",
+    card_top10week_title: "Top 10 der Woche",
+    card_top10week_desc: "Die offiziellen Top 10, direkt vom Streamingdienst.",
+    top10week_question: "Die offiziellen Top 10 welches Dienstes?",
     single_platform_question: "Welche Plattform?",
     recently_added_platform_question: "Welche Plattformen?",
     card_recently_added_title: "Kürzlich hinzugefügt",
@@ -3298,6 +3322,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "कुछ भी चुने बिना — तुरंत एक सुझाव पाएं।",
     card_top10_title: "आपके देश में टॉप 10",
     card_top10_desc: "अभी किसी एक प्लेटफ़ॉर्म पर सबसे लोकप्रिय टाइटल।",
+    card_top10week_title: "इस हफ़्ते का टॉप 10",
+    card_top10week_desc: "आधिकारिक टॉप 10, सीधे स्ट्रीमिंग सेवा से।",
+    top10week_question: "किस सेवा का आधिकारिक टॉप 10?",
     single_platform_question: "कौन सा प्लेटफ़ॉर्म?",
     recently_added_platform_question: "कौन से प्लेटफ़ॉर्म?",
     card_recently_added_title: "हाल ही में जोड़े गए",
@@ -3523,6 +3550,9 @@ const TRANSLATIONS = {
     card_surprise_desc: "Bez wybierania niczego — od razu otrzymaj propozycję.",
     card_top10_title: "Top 10 w Twoim kraju",
     card_top10_desc: "Najpopularniejsze tytuły na jednej platformie w tej chwili.",
+    card_top10week_title: "Top 10 tygodnia",
+    card_top10week_desc: "Oficjalne Top 10 publikowane przez sam serwis.",
+    top10week_question: "Oficjalne Top 10 którego serwisu?",
     single_platform_question: "Która platforma?",
     recently_added_platform_question: "Które platformy?",
     card_recently_added_title: "Ostatnio dodane",
@@ -4012,13 +4042,35 @@ const TRANSLATIONS = {
     loadPlatformsForRegion(state.region);
   }
 
+  let resolveRegionReady;
+  const regionReady = new Promise(res => { resolveRegionReady = res; setTimeout(res, 5000); });
   fetch(`${BACKEND_URL}/api/detect-region`)
     .then(r => r.ok ? r.json() : null)
     .then(data => {
       if (data && data.detected_country && data.region) applyDetectedRegion(data.region);
       else applyDetectedRegion(browserRegionGuess());   // lookup failed: trust the device language
     })
-    .catch(() => applyDetectedRegion(browserRegionGuess()));
+    .catch(() => applyDetectedRegion(browserRegionGuess()))
+    .finally(() => resolveRegionReady());
+
+  // Deep link from the static "Top 10" pages (e.g. /pl/netflix/top-10/):
+  //   index.html?top10=netflix&type=movie
+  // opens that service's official Top 10 directly, for the VISITOR's own
+  // country (detected as usual), and skips the intro tour this time.
+  const deepTop10 = (() => {
+    try {
+      const q = new URLSearchParams(location.search);
+      const svc = (q.get('top10') || '').toLowerCase();
+      if (!/^[a-z0-9_]{2,30}$/.test(svc)) return null;
+      return { service: svc, type: q.get('type') === 'tv_series' ? 'tv_series' : 'movie' };
+    } catch(e) { return null; }
+  })();
+  if (deepTop10) {
+    regionReady.then(() => {
+      state.contentType = deepTop10.type;
+      enterTop10WeekMode(deepTop10.service);
+    });
+  }
 
   function updateRegionDisclosure(){
     const regionKey = 'region_' + activeRegion().toLowerCase();
@@ -4070,7 +4122,7 @@ const TRANSLATIONS = {
   // top-level declarations — including TOUR_STEPS further down — have
   // finished initializing; calling it synchronously from here would hit
   // the same kind of ordering bug the v4.37 crash did.
-  if(!tourHasBeenSeen()) setTimeout(startTour, 600);
+  if(!tourHasBeenSeen() && !deepTop10) setTimeout(startTour, 600);
   // Previously chips only appeared once loadPlatformsForRegion's fetch
   // succeeded with a non-empty result, so FALLBACK_PLATFORMS was never
   // actually reaching the screen on its own — it just looked like a working
@@ -4432,7 +4484,7 @@ const TRANSLATIONS = {
   // read it without needing its own separate closure plumbing.
   let platformPickerSelection = new Set();
 
-  function openPlatformPicker(titleKey, questionKey, { multi = false, onSelect }){
+  function openPlatformPicker(titleKey, questionKey, { multi = false, onSelect, filter = null }){
     document.getElementById('singlePlatformDialogTitle').textContent = t(titleKey);
     document.querySelector('#singlePlatformDialogCard p').textContent = t(questionKey);
     const list = document.getElementById('singlePlatformList');
@@ -4442,7 +4494,7 @@ const TRANSLATIONS = {
     confirmBtn.style.display = multi ? 'flex' : 'none';
     confirmBtn.disabled = multi; // multi mode starts disabled until at least one platform is picked
 
-    state.availablePlatforms.forEach(p => {
+    state.availablePlatforms.filter(p => !filter || filter(p)).forEach(p => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'platform-option';
@@ -4501,6 +4553,25 @@ const TRANSLATIONS = {
     showScreen('screen-deck');
   }
 
+  // "Top 10 of the week" — the service's OFFICIAL Top 10 (backend
+  // /api/top-shows, from Movie of the Night), in the official order. Only
+  // services that publish such a list are offered (has_top10 from the
+  // backend's platform list).
+  function isTop10Like(){ return state.mode === 'top10' || state.mode === 'top10week'; }
+  const hasOfficialTop10 = (p) => !!p.has_top10;
+  function enterTop10WeekMode(platformId){
+    state.mode = 'top10week';
+    state.singlePlatform = platformId;
+    buildDeck();
+    showScreen('screen-deck');
+  }
+  document.getElementById('btnPickTop10Week').addEventListener('click', () => {
+    openContentTypeChoice('card_top10week_title', (contentType) => {
+      state.contentType = contentType;
+      openPlatformPicker('card_top10week_title', 'top10week_question', { onSelect: enterTop10WeekMode, filter: hasOfficialTop10 });
+    });
+  });
+
   document.getElementById('btnPickTop10').addEventListener('click', () => {
     openContentTypeChoice('card_top10_title', (contentType) => {
       state.contentType = contentType;
@@ -4513,7 +4584,11 @@ const TRANSLATIONS = {
   // vs series) rather than asking again — reusing the exact same picker
   // dialog and entry function as the original "Top 10" mode card.
   document.getElementById('btnSwitchPlatformFromDone').addEventListener('click', () => {
-    openPlatformPicker('card_top10_title', 'single_platform_question', { onSelect: enterTop10Mode });
+    if(state.mode === 'top10week'){
+      openPlatformPicker('card_top10week_title', 'top10week_question', { onSelect: enterTop10WeekMode, filter: hasOfficialTop10 });
+    } else {
+      openPlatformPicker('card_top10_title', 'single_platform_question', { onSelect: enterTop10Mode });
+    }
   });
   document.getElementById('btnCloseSinglePlatformDialog').addEventListener('click', () => {
     closeDialog(document.getElementById('singlePlatformOverlay'), 'active');
@@ -4682,6 +4757,9 @@ const TRANSLATIONS = {
       // several platforms, then Start swiping" request — Top 10 below is
       // the one that stays single-platform.
       url = `${BACKEND_URL}/api/recently-added?platforms=${platformParam}&region=${activeRegion()}&limit=${limit}&page=${page}&content_type=${state.contentType}&language=${state.language}`;
+    } else if(state.mode === 'top10week'){
+      // Official Top 10 of the service — one call, always the full list (max 10).
+      url = `${BACKEND_URL}/api/top-shows?service=${encodeURIComponent(state.singlePlatform)}&region=${activeRegion()}&content_type=${state.contentType}&language=${state.language}`;
     } else if(state.mode === 'top10'){
       // A fixed, single-platform, popularity-sorted list — deliberately
       // ignores state.platforms (multi-select) and state.moods entirely,
@@ -4825,7 +4903,7 @@ const TRANSLATIONS = {
     // than waiting until the visible stack is almost empty. Top 10 is the
     // one exception — it's a fixed, capped list (exactly 10, by definition),
     // so it fetches everything in one go and never paginates further.
-    const isTop10 = state.mode === 'top10';
+    const isTop10 = isTop10Like();
     fetchWithRetries(() => fetchDiscoverPage(1, isTop10 ? 10 : DECK_PAGE_SIZE), 2, 1500)
       .then(mapped => {
         if(mapped.length === 0) throw new Error('empty');
@@ -4893,7 +4971,7 @@ const TRANSLATIONS = {
     // unconditionally on every render, including after every swipe, so
     // guarding only the initial buildDeck() call wasn't enough — this was
     // a real bug: the deck kept growing past 10 as the visible stack ran low).
-    if(state.mode === 'top10') return;
+    if(isTop10Like()) return;
     if(state.loadingMore) return;
     if(!eager && deck.length - state.deckIndex > 4) return;
     state.loadingMore = true;
@@ -4938,7 +5016,7 @@ const TRANSLATIONS = {
   function showScreenDone(){
     const hasFavorites = state.favorites.length > 0;
     const hasMoodFilter = state.moods.size > 0;
-    const isTop10 = state.mode === 'top10';
+    const isTop10 = isTop10Like();
 
     if(isTop10){
       // A fixed, finite list — "widen the mood" or "add another platform"
@@ -5033,7 +5111,7 @@ const TRANSLATIONS = {
 
     if(state.deckIndex >= deck.length){
       updateSwipeButtonsEnabled(false);
-      if(state.mode === 'top10'){
+      if(isTop10Like()){
         // Top 10 deliberately never fetches more (see loadMoreIfNeeded's
         // early return for this mode) — once exhausted, it's definitively
         // done. The retry logic below exists for modes where more titles

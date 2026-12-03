@@ -1,0 +1,44 @@
+# Rebuilds the static Top 10 / "new on" pages and sitemap.xml every week,
+# and commits them to the repo, which republishes the website.
+# Can also be started by hand: GitHub → Actions → "SEO pages" → Run workflow.
+name: SEO pages
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate pages
+        run: python tools/seo/generate.py
+
+      - name: Commit changes
+        run: |
+          git config user.name "watch2night-bot"
+          git config user.email "watch2night-bot@users.noreply.github.com"
+          for p in pl us gb sitemap.xml robots.txt tools/seo/overview_cache.json; do
+            if [ -e "$p" ]; then git add -A -- "$p"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "SEO pages: weekly update $(date -u +%Y-%m-%d)"
+            git push
+          fi

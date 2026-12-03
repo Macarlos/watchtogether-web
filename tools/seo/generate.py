@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""
+Watch2Night — static SEO pages generator (pilot: Poland, US, UK).
+
+Builds plain HTML pages that search engines can read, from the same data the
+app uses, by calling the PUBLIC Watch2Night backend (no API keys needed here):
+
+  /pl/                       hub: all services for Poland
+  /pl/<service>/top-10/      official Top 10 (movies + series) of a service
+  /pl/<service>/nowosci/     titles newly added to a service
+  /us/..., /gb/...           same in English (".../new/")
+  /sitemap.xml, /robots.txt
+
+Run from the root of the website repo:   python tools/seo/generate.py
+Runs weekly via .github/workflows/seo-pages.yml.
+
+Safe by design: a page whose data can't be loaded keeps its previous version;
+if the backend is unreachable the script exits with an error and writes
+nothing (the workflow then simply commits nothing).
+Uses only the Python standard library.
+"""
+import datetime
+import html
+import json
+import os
+import pathlib
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BACKEND = os.environ.get("W2N_BACKEND", "https://watchtogether-backend-zxwy.onrender.com").rstrip("/")
+SITE = "https://watch2night.com"
+ROOT = pathlib.Path(os.environ.get("W2N_SITE_ROOT", pathlib.Path(__file__).resolve().parents[2]))
+CACHE_FILE = ROOT / "tools" / "seo" / "overview_cache.json"
+
+MAX_SERVICES_PER_COUNTRY = 6     # pilot size; top of the backend's list for that country
+NEW_ITEMS = 12                   # per type (movies / series) on "new" pages
+REQUEST_GAP_SECONDS = float(os.environ.get("W2N_GAP", "2.3"))  # backend allows 30 requests/min per IP — stay under it
+MAX_TRANSLATIONS_PER_RUN = 300   # Polish descriptions fetched per run (cached afterwards)
+OVERVIEW_MAX_CHARS = 260
+
+# ── Countries in the pilot ─────────────────────────────────────────────────
+COUNTRIES = {
+    "PL": {"slug": "pl", "lang": "pl", "new_slug": "nowosci"},
+    "US": {"slug": "us", "lang": "en", "new_slug": "new"},
+    "GB": {"slug": "gb", "lang": "en", "new_slug": "new"},
+}
+COUNTRY_IN = {  # "in <country>" as used in sentences
+    "pl": {"PL": "w Polsce"},
+    "en": {"US": "in the US", "GB": "in the UK"},
+}
+COUNTRY_NAME = {"PL": {"pl": "Polska", "en": "Poland"}, "US": {"pl": "USA", "en": "United States"}, "GB": {"pl": "Wielka Brytania", "en": "United Kingdom"}}
+
+MONTHS_PL = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia",
+             "września", "października", "listopada", "grudnia"]
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
+             "September", "October", "November", "December"]
+
+TXT = {
+    "pl": {
+        "top_title": "Top 10 {svc} {cin} – filmy i seriale tego tygodnia | Watch2Night",
+        "top_h1": "Top 10 {svc} {cin}",
+        "top_desc": "Oficjalne Top 10 filmów i seriali na {svc} {cin}, aktualizacja z {date}. Sprawdź, co teraz ogląda cały kraj, i wybierz coś na dziś wieczór.",
+        "top_intro": "Oficjalne zestawienie Top 10 publikowane przez {svc} {cin}. Lista z {date} — aktualizujemy ją co tydzień.",
+        "new_title": "Nowości na {svc} {cin} – co nowego w tym tygodniu | Watch2Night",
+        "new_h1": "Nowości na {svc} {cin}",
+        "new_desc": "Filmy i seriale, które właśnie pojawiły się na {svc} {cin} (stan na {date}). Zobacz, co nowego do obejrzenia.",
+        "new_intro": "Tytuły, które niedawno trafiły do katalogu {svc} {cin}. Stan na {date} — aktualizujemy co tydzień.",
+        "movies": "Filmy", "series": "Seriale",
+        "cta_top": "Przeglądaj Top 10 {svc} w Watch2Night",
+        "cta_new": "Znajdź coś na dziś w Watch2Night",
+        "cta_note": "Watch2Night: przesuwasz propozycje i w minutę wiesz, co obejrzeć.",
+        "other_services": "Inne serwisy {cin}",
+        "other_countries": "Inne kraje",
+        "top_link": "Top 10", "new_link": "Nowości",
+        "hub_title": "Co obejrzeć dziś wieczorem? Top 10 i nowości {cin} | Watch2Night",
+        "hub_h1": "Co obejrzeć dziś wieczorem {cin}?",
+        "hub_desc": "Oficjalne Top 10 i nowości w serwisach streamingowych {cin}: Netflix, Prime Video, Disney+, HBO Max i inne. Aktualizacja co tydzień.",
+        "hub_intro": "Wybierz serwis, żeby zobaczyć jego oficjalne Top 10 albo to, co właśnie pojawiło się w katalogu. Stan na {date}.",
+        "updated": "Aktualizacja: {date}",
+        "rating": "Ocena",
+        "home": "Strona główna", "legal": "Informacje prawne i prywatność",
+        "series_years": "serial",
+    },
+    "en": {
+        "top_title": "Top 10 on {svc} {cin} this week – movies & shows | Watch2Night",
+        "top_h1": "Top 10 on {svc} {cin}",
+        "top_desc": "The official Top 10 movies and shows on {svc} {cin}, updated {date}. See what everyone is watching and pick something for tonight.",
+        "top_intro": "The official Top 10 chart published by {svc} {cin}. List from {date} — we refresh it every week.",
+        "new_title": "New on {svc} {cin} this week | Watch2Night",
+        "new_h1": "New on {svc} {cin}",
+        "new_desc": "Movies and shows that just arrived on {svc} {cin} (as of {date}). See what's new to watch.",
+        "new_intro": "Titles recently added to the {svc} catalog {cin}. As of {date} — refreshed every week.",
+        "movies": "Movies", "series": "Shows",
+        "cta_top": "Swipe through the {svc} Top 10 in Watch2Night",
+        "cta_new": "Find something for tonight in Watch2Night",
+        "cta_note": "Watch2Night: swipe through picks and know what to watch in a minute.",
+        "other_services": "Other services {cin}",
+        "other_countries": "Other countries",
+        "top_link": "Top 10", "new_link": "New",
+        "hub_title": "What to watch tonight? Top 10 and new releases {cin} | Watch2Night",
+        "hub_h1": "What to watch tonight {cin}?",
+        "hub_desc": "Official Top 10 charts and new arrivals on streaming services {cin}: Netflix, Prime Video, Disney+, HBO Max and more. Updated weekly.",
+        "hub_intro": "Pick a service to see its official Top 10 or what just arrived in its catalog. As of {date}.",
+        "updated": "Updated: {date}",
+        "rating": "Rating",
+        "home": "Home", "legal": "Legal & Privacy",
+        "series_years": "series",
+    },
+}
+
+
+def fmt_date(d, lang):
+    if lang == "pl":
+        return f"{d.day} {MONTHS_PL[d.month - 1]} {d.year}"
+    return f"{MONTHS_EN[d.month - 1]} {d.day}, {d.year}"
+
+
+# ── Backend access (polite, with retries for Render's cold start) ──────────
+_last_call = [0.0]
+
+
+def get_json(path, params=None, attempts=5):
+    url = f"{BACKEND}{path}"
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    for attempt in range(1, attempts + 1):
+        wait = REQUEST_GAP_SECONDS - (time.time() - _last_call[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Watch2Night-SEO-generator/1.0"})
+            with urllib.request.urlopen(req, timeout=90) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < attempts:
+                time.sleep(10 * attempt)
+                continue
+            print(f"  ! {e.code} for {url}", file=sys.stderr)
+            return None
+        except Exception as e:  # timeouts, connection resets (cold start)
+            if attempt < attempts:
+                time.sleep(10 * attempt)
+                continue
+            print(f"  ! {type(e).__name__} for {url}: {e}", file=sys.stderr)
+            return None
+    return None
+
+
+# ── Polish descriptions (MOTN only has en/es/fr/de; backend translates) ────
+def load_cache():
+    try:
+        return json.loads(CACHE_FILE.read_text("utf-8"))
+    except Exception:
+        return {}
+
+
+def save_cache(cache):
+    CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False, sort_keys=True, indent=0), "utf-8")
+
+
+_translations_done = [0]
+
+
+def localized_overview(item, lang, cache):
+    if lang in ("en", "es", "fr", "de"):
+        return item.get("overview") or ""
+    imdb = item.get("watchmode_id")
+    if not imdb:
+        return ""
+    bucket = cache.setdefault(lang, {})
+    if imdb in bucket:
+        return bucket[imdb]
+    if _translations_done[0] >= MAX_TRANSLATIONS_PER_RUN:
+        return ""
+    _translations_done[0] += 1
+    data = get_json(f"/api/title/{urllib.parse.quote(imdb)}", {"language": lang})
+    text = (data or {}).get("overview") or ""
+    if text:
+        bucket[imdb] = text
+    return text
+
+
+# ── HTML ───────────────────────────────────────────────────────────────────
+CSS = """
+:root{--bg:#080a10;--surface:#151a28;--ink:#f4f1e8;--muted:#8a90a6;--amber:#ffb020;--teal:#34d9c0;--border:#282f47}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(180deg,#05060a 0%,#0a1024 55%,#16265a 100%) fixed;color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;padding:2rem 1rem 4rem}
+.page{max-width:760px;margin:0 auto}
+a{color:var(--teal)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.6rem;font-size:.85rem}
+.brand{font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);text-decoration:none}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.1;margin-bottom:.6rem}
+h2{font-size:1.25rem;margin:2rem 0 .8rem;color:var(--teal)}
+.intro{color:#cfd3e0;margin-bottom:1.2rem}
+.updated{color:var(--muted);font-size:.8rem;margin-bottom:1.2rem}
+.cta{display:inline-block;background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.85rem 1.2rem;border-radius:999px;margin:.4rem 0 .3rem}
+.cta-note{color:var(--muted);font-size:.85rem;margin-bottom:1rem}
+ol.titles,ul.titles{list-style:none}
+.titles li{display:flex;gap:.9rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.75rem;margin-bottom:.7rem}
+.rank{font-weight:900;font-size:1.6rem;color:var(--amber);min-width:2.1rem;text-align:center;align-self:center}
+.titles img{width:84px;height:126px;object-fit:cover;border-radius:8px;flex:none;background:#0c101a}
+.meta{color:var(--muted);font-size:.82rem;margin:.15rem 0 .35rem}
+.t-name{font-weight:700;font-size:1.02rem}
+.ov{font-size:.88rem;color:#d7dae5}
+.links{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
+.links a{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:.35rem .8rem;text-decoration:none;font-size:.85rem}
+.svc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;margin-bottom:.7rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.svc strong{font-size:1.05rem}
+footer{margin-top:2.5rem;color:var(--muted);font-size:.8rem;text-align:center}
+@media (max-width:420px){.titles img{width:64px;height:96px}.rank{font-size:1.3rem;min-width:1.6rem}}
+"""
+
+ADSENSE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2115703553093825" crossorigin="anonymous"></script>'
+
+
+def e(s):
+    return html.escape(str(s or ""), quote=True)
+
+
+def page_html(lang, title, desc, canonical, body, jsonld=None):
+    ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
+    t = TXT[lang]
+    return f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{e(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canonical)}">
+<link rel="icon" type="image/png" href="/icons/favicon-64.png">
+<style>{CSS}</style>
+{ld}
+{ADSENSE}
+</head>
+<body>
+<div class="page">
+<div class="top"><a class="brand" href="/">Watch2Night</a><a href="/">{e(t['home'])}</a></div>
+{body}
+<footer><a href="/">Watch2Night</a> · <a href="/legal.html?lang={lang}">{e(t['legal'])}</a> · Streaming data: Movie of the Night</footer>
+</div>
+</body>
+</html>
+"""
+
+
+def title_li(item, lang, cache, rank=None):
+    t = TXT[lang]
+    year = item.get("year") or ""
+    if item.get("end_year") and item.get("end_year") != year:
+        year = f"{year}–{item['end_year']}"
+    genres = ", ".join((item.get("genres") or [])[:3])
+    bits = [str(year)] if year else []
+    if genres:
+        bits.append(genres)
+    if item.get("rating"):
+        bits.append(f"★ {item['rating']}")
+    ov = localized_overview(item, lang, cache).strip()
+    if len(ov) > OVERVIEW_MAX_CHARS:
+        ov = ov[:OVERVIEW_MAX_CHARS].rsplit(" ", 1)[0] + "…"
+    img = f'<img src="{e(item["poster_url"])}" alt="{e(item.get("title"))}" loading="lazy" width="84" height="126">' if item.get("poster_url") else ""
+    rank_html = f'<div class="rank">{rank}</div>' if rank else ""
+    return (f'<li>{rank_html}{img}<div><div class="t-name">{e(item.get("title"))}</div>'
+            f'<div class="meta">{e(" · ".join(bits))}</div>'
+            f'{f"<p class=ov>{e(ov)}</p>" if ov else ""}</div></li>')
+
+
+def item_list_ld(name, items, is_series):
+    return {
+        "@context": "https://schema.org", "@type": "ItemList", "name": name,
+        "itemListElement": [
+            {"@type": "ListItem", "position": i, "item": {
+                "@type": "TVSeries" if is_series else "Movie", "name": it.get("title"),
+                **({"image": it["poster_url"]} if it.get("poster_url") else {}),
+                **({"datePublished": str(it["year"])} if it.get("year") else {}),
+            }} for i, it in enumerate(items, start=1)
+        ],
+    }
+
+
+def write(path_parts, content):
+    path = ROOT.joinpath(*path_parts, "index.html")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, "utf-8")
+    return "/" + "/".join(path_parts) + "/"
+
+
+def nav_links(region, services, lang, current_id=None):
+    t = TXT[lang]
+    c = COUNTRIES[region]
+    cin = COUNTRY_IN[lang][region]
+    svc_links = "".join(
+        f'<a href="/{c["slug"]}/{s["id"]}/{"top-10" if s.get("has_top10") else c["new_slug"]}/">{e(s["label"])}</a>'
+        for s in services if s["id"] != current_id)
+    other = "".join(
+        f'<a href="/{COUNTRIES[r]["slug"]}/">{e(COUNTRY_NAME[r][lang])}</a>' for r in COUNTRIES if r != region)
+    return (f'<h2>{e(t["other_services"].format(cin=cin))}</h2><div class="links">{svc_links}</div>'
+            f'<h2>{e(t["other_countries"])}</h2><div class="links">{other}</div>')
+
+
+def build_country(region, today, cache):
+    c = COUNTRIES[region]
+    lang = c["lang"]
+    t = TXT[lang]
+    cin = COUNTRY_IN[lang][region]
+    date = fmt_date(today, lang)
+    print(f"== {region}")
+    plats = get_json("/api/platforms", {"region": region})
+    if not plats or not plats.get("platforms"):
+        print(f"  ! no platform list for {region} — skipping country", file=sys.stderr)
+        return []
+    services = [{"id": p["id"], "label": p.get("label") or p["id"], "has_top10": bool(p.get("has_top10"))}
+                for p in plats["platforms"]][:MAX_SERVICES_PER_COUNTRY]
+    written = []
+
+    for s in services:
+        svc = s["label"]
+        # Official Top 10 (movies + series)
+        if s["has_top10"]:
+            lists = {}
+            for ctype in ("movie", "tv_series"):
+                d = get_json("/api/top-shows", {"service": s["id"], "region": region, "content_type": ctype, "language": lang})
+                lists[ctype] = sorted((d or {}).get("results") or [], key=lambda x: x.get("rank") or 99)
+            if lists["movie"] or lists["tv_series"]:
+                h1 = t["top_h1"].format(svc=svc, cin=cin)
+                body = [f"<h1>{e(h1)}</h1>",
+                        f'<p class="intro">{e(t["top_intro"].format(svc=svc, cin=cin, date=date))}</p>',
+                        f'<a class="cta" href="/?top10={e(s["id"])}&amp;type=movie">{e(t["cta_top"].format(svc=svc))}</a>',
+                        f'<p class="cta-note">{e(t["cta_note"])}</p>']
+                ld = []
+                for ctype, label in (("movie", t["movies"]), ("tv_series", t["series"])):
+                    items = lists[ctype]
+                    if not items:
+                        continue
+                    body.append(f"<h2>{e(label)}</h2><ol class=\"titles\">")
+                    body += [title_li(it, lang, cache, rank=it.get("rank") or i) for i, it in enumerate(items, start=1)]
+                    body.append("</ol>")
+                    ld.append(item_list_ld(f"{h1} – {label}", items, ctype == "tv_series"))
+                body.append(nav_links(region, services, lang, current_id=s["id"]))
+                url = f'{SITE}/{c["slug"]}/{s["id"]}/top-10/'
+                written.append(write([c["slug"], s["id"], "top-10"], page_html(
+                    lang, t["top_title"].format(svc=svc, cin=cin), t["top_desc"].format(svc=svc, cin=cin, date=date),
+                    url, "\n".join(body), ld)))
+                print(f"  ✓ {written[-1]}")
+            else:
+                print(f"  - {region}/{s['id']} top 10 empty — kept previous page if any")
+
+        # New on the service
+        lists = {}
+        for ctype in ("movie", "tv_series"):
+            d = get_json("/api/recently-added", {"platforms": s["id"], "region": region, "limit": NEW_ITEMS,
+                                                 "page": 1, "content_type": ctype, "language": lang})
+            items = (d or {}).get("results") or []
+            lists[ctype] = sorted(items, key=lambda x: (-(x.get("year") or 0), x.get("title") or ""))
+        if lists["movie"] or lists["tv_series"]:
+            h1 = t["new_h1"].format(svc=svc, cin=cin)
+            body = [f"<h1>{e(h1)}</h1>",
+                    f'<p class="intro">{e(t["new_intro"].format(svc=svc, cin=cin, date=date))}</p>',
+                    f'<a class="cta" href="/">{e(t["cta_new"])}</a>',
+                    f'<p class="cta-note">{e(t["cta_note"])}</p>']
+            ld = []
+            for ctype, label in (("movie", t["movies"]), ("tv_series", t["series"])):
+                items = lists[ctype]
+                if not items:
+                    continue
+                body.append(f"<h2>{e(label)}</h2><ul class=\"titles\">")
+                body += [title_li(it, lang, cache) for it in items]
+                body.append("</ul>")
+                ld.append(item_list_ld(f"{h1} – {label}", items, ctype == "tv_series"))
+            if s["has_top10"]:
+                body.append(f'<div class="links"><a href="/{c["slug"]}/{s["id"]}/top-10/">{e(t["top_link"])} {e(svc)}</a></div>')
+            body.append(nav_links(region, services, lang, current_id=s["id"]))
+            url = f'{SITE}/{c["slug"]}/{s["id"]}/{c["new_slug"]}/'
+            written.append(write([c["slug"], s["id"], c["new_slug"]], page_html(
+                lang, t["new_title"].format(svc=svc, cin=cin), t["new_desc"].format(svc=svc, cin=cin, date=date),
+                url, "\n".join(body), ld)))
+            print(f"  ✓ {written[-1]}")
+        else:
+            print(f"  - {region}/{s['id']} new: nothing — kept previous page if any")
+
+    # Hub page for the country (links to whatever pages exist on disk)
+    rows = []
+    for s in services:
+        links = []
+        if (ROOT / c["slug"] / s["id"] / "top-10" / "index.html").exists():
+            links.append(f'<a href="/{c["slug"]}/{s["id"]}/top-10/">{e(t["top_link"])}</a>')
+        if (ROOT / c["slug"] / s["id"] / c["new_slug"] / "index.html").exists():
+            links.append(f'<a href="/{c["slug"]}/{s["id"]}/{c["new_slug"]}/">{e(t["new_link"])}</a>')
+        if links:
+            rows.append(f'<div class="svc"><strong>{e(s["label"])}</strong><div class="links">{"".join(links)}</div></div>')
+    if rows:
+        other = "".join(f'<a href="/{COUNTRIES[r]["slug"]}/">{e(COUNTRY_NAME[r][lang])}</a>' for r in COUNTRIES if r != region)
+        body = (f'<h1>{e(t["hub_h1"].format(cin=cin))}</h1>'
+                f'<p class="intro">{e(t["hub_intro"].format(date=date))}</p>'
+                f'<a class="cta" href="/">{e(t["cta_new"])}</a><p class="cta-note">{e(t["cta_note"])}</p>'
+                + "".join(rows)
+                + f'<h2>{e(t["other_countries"])}</h2><div class="links">{other}</div>')
+        written.append(write([c["slug"]], page_html(
+            lang, t["hub_title"].format(cin=cin), t["hub_desc"].format(cin=cin), f'{SITE}/{c["slug"]}/', body)))
+        print(f"  ✓ {written[-1]}")
+    return written
+
+
+def write_sitemap(today):
+    urls = [("/", "daily"), ("/legal.html", "monthly")]
+    for region, c in COUNTRIES.items():
+        base = ROOT / c["slug"]
+        if not base.exists():
+            continue
+        for index in sorted(base.rglob("index.html")):
+            rel = "/" + index.parent.relative_to(ROOT).as_posix() + "/"
+            urls.append((rel, "weekly"))
+    lastmod = today.isoformat()
+    body = "\n".join(
+        f"  <url><loc>{SITE}{u}</loc><lastmod>{lastmod}</lastmod><changefreq>{f}</changefreq></url>" for u, f in urls)
+    (ROOT / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}\n</urlset>\n', "utf-8")
+    robots = ROOT / "robots.txt"
+    if not robots.exists():
+        robots.write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", "utf-8")
+    print(f"sitemap.xml: {len(urls)} URLs")
+
+
+def main():
+    today = datetime.date.today()
+    print(f"Backend: {BACKEND}   Site root: {ROOT}")
+    if not get_json("/"):
+        print("Backend not reachable — nothing written.", file=sys.stderr)
+        sys.exit(1)
+    cache = load_cache()
+    written = []
+    for region in COUNTRIES:
+        written += build_country(region, today, cache)
+    save_cache(cache)
+    if not written:
+        print("No pages could be built — nothing else written.", file=sys.stderr)
+        sys.exit(1)
+    write_sitemap(today)
+    print(f"Done: {len(written)} pages, {_translations_done[0]} new translations.")
+
+
+if __name__ == "__main__":
+    main()
