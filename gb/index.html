@@ -37,6 +37,21 @@ ol.titles,ul.titles{list-style:none}
 .svc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;margin-bottom:.7rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
 .svc strong{font-size:1.05rem}
 footer{margin-top:2.5rem;color:var(--muted);font-size:.8rem;text-align:center}
+body{padding-bottom:calc(110px + var(--ad-bottom,0px))}
+.hdr-cta{background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.45rem .9rem;border-radius:999px;white-space:nowrap}
+.about{background:linear-gradient(135deg,#1c2338,#151a28);border:1px solid #3a4466;border-radius:16px;padding:1.1rem 1.2rem;margin:1.6rem 0}
+.about h2{margin:0 0 .6rem;color:var(--amber)}
+.about ol{margin:0 0 .9rem 1.2rem;color:#d7dae5}
+.about li{margin-bottom:.3rem}
+.about .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.about .cta{margin:0}
+.play{color:var(--teal);font-weight:700}
+.stickybar{position:fixed;left:0;right:0;bottom:calc(var(--ad-bottom,0px) + env(safe-area-inset-bottom,0px));z-index:50;
+  background:rgba(12,16,26,.96);border-top:1px solid #3a4466;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;justify-content:center;align-items:center;gap:.8rem;padding:.65rem 1rem;transition:bottom .2s}
+.stickybar span{font-weight:600;font-size:.92rem}
+.stickybar a{background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.6rem 1rem;border-radius:999px;white-space:nowrap;font-size:.92rem}
+@media (max-width:420px){.stickybar span{display:none}.stickybar a{flex:1;text-align:center}}
 @media (max-width:420px){.titles img{width:64px;height:96px}.rank{font-size:1.3rem;min-width:1.6rem}}
 </style>
 
@@ -44,9 +59,32 @@ footer{margin-top:2.5rem;color:var(--muted);font-size:.8rem;text-align:center}
 </head>
 <body>
 <div class="page">
-<div class="top"><a class="brand" href="/">Watch2Night</a><a href="/">Home</a></div>
-<h1>What to watch tonight in the UK?</h1><p class="intro">Pick a service to see its official Top 10 or what just arrived in its catalog. As of December 3, 2026.</p><a class="cta" href="/">Find something for tonight in Watch2Night</a><p class="cta-note">Watch2Night: swipe through picks and know what to watch in a minute.</p><div class="svc"><strong>Netflix</strong><div class="links"><a href="/gb/netflix/top-10/">Top 10</a><a href="/gb/netflix/new/">New</a></div></div><div class="svc"><strong>Prime Video</strong><div class="links"><a href="/gb/prime/top-10/">Top 10</a><a href="/gb/prime/new/">New</a></div></div><div class="svc"><strong>HBO Max</strong><div class="links"><a href="/gb/hbo/top-10/">Top 10</a><a href="/gb/hbo/new/">New</a></div></div><div class="svc"><strong>Channel 4</strong><div class="links"><a href="/gb/all4/new/">New</a></div></div><div class="svc"><strong>Channel 5</strong><div class="links"><a href="/gb/channel5/new/">New</a></div></div><div class="svc"><strong>Disney+</strong><div class="links"><a href="/gb/disney/top-10/">Top 10</a><a href="/gb/disney/new/">New</a></div></div><h2>Other countries</h2><div class="links"><a href="/pl/">Poland</a><a href="/us/">United States</a></div>
+<div class="top"><a class="brand" href="/">Watch2Night</a><a class="hdr-cta" href="/">Open Watch2Night</a></div>
+<h1>What to watch tonight in the UK?</h1><p class="intro">Pick a service to see its official Top 10 or what just arrived in its catalog. As of December 3, 2026.</p><a class="cta" href="/">Find something for tonight in Watch2Night</a><p class="cta-note">Watch2Night: swipe through picks and know what to watch in a minute.</p><div class="svc"><strong>Netflix</strong><div class="links"><a href="/gb/netflix/top-10/">Top 10</a><a href="/gb/netflix/new/">New</a></div></div><div class="svc"><strong>Prime Video</strong><div class="links"><a href="/gb/prime/top-10/">Top 10</a><a href="/gb/prime/new/">New</a></div></div><div class="svc"><strong>HBO Max</strong><div class="links"><a href="/gb/hbo/top-10/">Top 10</a><a href="/gb/hbo/new/">New</a></div></div><div class="svc"><strong>Channel 4</strong><div class="links"><a href="/gb/all4/new/">New</a></div></div><div class="svc"><strong>Channel 5</strong><div class="links"><a href="/gb/channel5/new/">New</a></div></div><div class="svc"><strong>Disney+</strong><div class="links"><a href="/gb/disney/top-10/">Top 10</a><a href="/gb/disney/new/">New</a></div></div><div class="svc"><strong>Apple TV</strong><div class="links"><a href="/gb/apple/top-10/">Top 10</a><a href="/gb/apple/new/">New</a></div></div><div class="svc"><strong>BBC iPlayer</strong><div class="links"><a href="/gb/iplayer/new/">New</a></div></div><div class="svc"><strong>ITVX</strong><div class="links"><a href="/gb/itvx/new/">New</a></div></div><div class="svc"><strong>Acorn TV</strong><div class="links"><a href="/gb/acorntv/new/">New</a></div></div><section class="about"><h2>What is Watch2Night?</h2><ol><li>Pick your streaming services and a mood.</li><li>Swipe through suggestions and keep the ones you like.</li><li>Get tonight&#x27;s shortlist in a minute — free, no sign-up.</li></ol><div class="row"><a class="cta" href="/">Try it now</a><a class="play" href="https://play.google.com/store/apps/details?id=com.watch2night.app" rel="noopener">Get the Android app</a></div></section><h2>Other countries</h2><div class="links"><a href="/pl/">Poland</a><a href="/us/">United States</a></div>
 <footer><a href="/">Watch2Night</a> · <a href="/legal.html?lang=en">Legal &amp; Privacy</a> · Streaming data: Movie of the Night</footer>
 </div>
+<div class="stickybar"><span>Not sure what to pick?</span><a href="/">Swipe through picks →</a></div>
+<script>
+/* Keeps the sticky bar ABOVE Google's bottom "anchor" ad when one is shown,
+   and back at the very bottom when there is none (or it was closed). */
+(function(){
+  var raf=0;
+  function upd(){
+    raf=0; var h=0;
+    document.querySelectorAll('ins.adsbygoogle').forEach(function(el){
+      var st=el.getAttribute('data-anchor-status');
+      if(st===null && el.getAttribute('data-anchor-shown')===null) return;
+      if(st==='dismissed') return;
+      var cs=getComputedStyle(el); if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden') return;
+      var r=el.getBoundingClientRect();
+      if(r.height>0 && r.bottom>=window.innerHeight-2 && r.top>window.innerHeight/2) h=Math.max(h, window.innerHeight-r.top);
+    });
+    document.documentElement.style.setProperty('--ad-bottom', Math.round(h)+'px');
+  }
+  function later(){ if(!raf) raf=requestAnimationFrame(upd); }
+  new MutationObserver(later).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-anchor-status','data-anchor-shown']});
+  window.addEventListener('resize',later); setInterval(upd,2000); upd();
+})();
+</script>
 </body>
 </html>

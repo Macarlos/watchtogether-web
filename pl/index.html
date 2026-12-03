@@ -37,6 +37,21 @@ ol.titles,ul.titles{list-style:none}
 .svc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;margin-bottom:.7rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
 .svc strong{font-size:1.05rem}
 footer{margin-top:2.5rem;color:var(--muted);font-size:.8rem;text-align:center}
+body{padding-bottom:calc(110px + var(--ad-bottom,0px))}
+.hdr-cta{background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.45rem .9rem;border-radius:999px;white-space:nowrap}
+.about{background:linear-gradient(135deg,#1c2338,#151a28);border:1px solid #3a4466;border-radius:16px;padding:1.1rem 1.2rem;margin:1.6rem 0}
+.about h2{margin:0 0 .6rem;color:var(--amber)}
+.about ol{margin:0 0 .9rem 1.2rem;color:#d7dae5}
+.about li{margin-bottom:.3rem}
+.about .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.about .cta{margin:0}
+.play{color:var(--teal);font-weight:700}
+.stickybar{position:fixed;left:0;right:0;bottom:calc(var(--ad-bottom,0px) + env(safe-area-inset-bottom,0px));z-index:50;
+  background:rgba(12,16,26,.96);border-top:1px solid #3a4466;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;justify-content:center;align-items:center;gap:.8rem;padding:.65rem 1rem;transition:bottom .2s}
+.stickybar span{font-weight:600;font-size:.92rem}
+.stickybar a{background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.6rem 1rem;border-radius:999px;white-space:nowrap;font-size:.92rem}
+@media (max-width:420px){.stickybar span{display:none}.stickybar a{flex:1;text-align:center}}
 @media (max-width:420px){.titles img{width:64px;height:96px}.rank{font-size:1.3rem;min-width:1.6rem}}
 </style>
 
@@ -44,9 +59,32 @@ footer{margin-top:2.5rem;color:var(--muted);font-size:.8rem;text-align:center}
 </head>
 <body>
 <div class="page">
-<div class="top"><a class="brand" href="/">Watch2Night</a><a href="/">Strona główna</a></div>
-<h1>Co obejrzeć dziś wieczorem w Polsce?</h1><p class="intro">Wybierz serwis, żeby zobaczyć jego oficjalne Top 10 albo to, co właśnie pojawiło się w katalogu. Stan na 3 grudnia 2026.</p><a class="cta" href="/">Znajdź coś na dziś w Watch2Night</a><p class="cta-note">Watch2Night: przesuwasz propozycje i w minutę wiesz, co obejrzeć.</p><div class="svc"><strong>Netflix</strong><div class="links"><a href="/pl/netflix/top-10/">Top 10</a><a href="/pl/netflix/nowosci/">Nowości</a></div></div><div class="svc"><strong>Prime Video</strong><div class="links"><a href="/pl/prime/top-10/">Top 10</a><a href="/pl/prime/nowosci/">Nowości</a></div></div><div class="svc"><strong>HBO Max</strong><div class="links"><a href="/pl/hbo/top-10/">Top 10</a><a href="/pl/hbo/nowosci/">Nowości</a></div></div><div class="svc"><strong>Player</strong><div class="links"><a href="/pl/playerpl/top-10/">Top 10</a><a href="/pl/playerpl/nowosci/">Nowości</a></div></div><div class="svc"><strong>Polsat Box Go</strong><div class="links"><a href="/pl/polsatboxgo/nowosci/">Nowości</a></div></div><div class="svc"><strong>SkyShowtime</strong><div class="links"><a href="/pl/skyshowtime/nowosci/">Nowości</a></div></div><h2>Inne kraje</h2><div class="links"><a href="/us/">USA</a><a href="/gb/">Wielka Brytania</a></div>
+<div class="top"><a class="brand" href="/">Watch2Night</a><a class="hdr-cta" href="/">Otwórz Watch2Night</a></div>
+<h1>Co obejrzeć dziś wieczorem w Polsce?</h1><p class="intro">Wybierz serwis, żeby zobaczyć jego oficjalne Top 10 albo to, co właśnie pojawiło się w katalogu. Stan na 3 grudnia 2026.</p><a class="cta" href="/">Znajdź coś na dziś w Watch2Night</a><p class="cta-note">Watch2Night: przesuwasz propozycje i w minutę wiesz, co obejrzeć.</p><div class="svc"><strong>Netflix</strong><div class="links"><a href="/pl/netflix/top-10/">Top 10</a><a href="/pl/netflix/nowosci/">Nowości</a></div></div><div class="svc"><strong>Prime Video</strong><div class="links"><a href="/pl/prime/top-10/">Top 10</a><a href="/pl/prime/nowosci/">Nowości</a></div></div><div class="svc"><strong>HBO Max</strong><div class="links"><a href="/pl/hbo/top-10/">Top 10</a><a href="/pl/hbo/nowosci/">Nowości</a></div></div><div class="svc"><strong>Player</strong><div class="links"><a href="/pl/playerpl/top-10/">Top 10</a><a href="/pl/playerpl/nowosci/">Nowości</a></div></div><div class="svc"><strong>Polsat Box Go</strong><div class="links"><a href="/pl/polsatboxgo/nowosci/">Nowości</a></div></div><div class="svc"><strong>SkyShowtime</strong><div class="links"><a href="/pl/skyshowtime/nowosci/">Nowości</a></div></div><div class="svc"><strong>Disney+</strong><div class="links"><a href="/pl/disney/top-10/">Top 10</a><a href="/pl/disney/nowosci/">Nowości</a></div></div><div class="svc"><strong>Apple TV</strong><div class="links"><a href="/pl/apple/top-10/">Top 10</a><a href="/pl/apple/nowosci/">Nowości</a></div></div><div class="svc"><strong>Canal+</strong><div class="links"><a href="/pl/canalplus/top-10/">Top 10</a><a href="/pl/canalplus/nowosci/">Nowości</a></div></div><div class="svc"><strong>Crunchyroll</strong><div class="links"><a href="/pl/crunchyroll/top-10/">Top 10</a><a href="/pl/crunchyroll/nowosci/">Nowości</a></div></div><section class="about"><h2>Czym jest Watch2Night?</h2><ol><li>Wybierasz swoje serwisy streamingowe i nastrój.</li><li>Przesuwasz propozycje: zostawiasz te, które Ci się podobają.</li><li>W minutę masz listę na dziś wieczór — za darmo, bez rejestracji.</li></ol><div class="row"><a class="cta" href="/">Wypróbuj teraz</a><a class="play" href="https://play.google.com/store/apps/details?id=com.watch2night.app" rel="noopener">Pobierz aplikację na Androida</a></div></section><h2>Inne kraje</h2><div class="links"><a href="/us/">USA</a><a href="/gb/">Wielka Brytania</a></div>
 <footer><a href="/">Watch2Night</a> · <a href="/legal.html?lang=pl">Informacje prawne i prywatność</a> · Streaming data: Movie of the Night</footer>
 </div>
+<div class="stickybar"><span>Nie wiesz, co wybrać?</span><a href="/">Przesuwaj propozycje →</a></div>
+<script>
+/* Keeps the sticky bar ABOVE Google's bottom "anchor" ad when one is shown,
+   and back at the very bottom when there is none (or it was closed). */
+(function(){
+  var raf=0;
+  function upd(){
+    raf=0; var h=0;
+    document.querySelectorAll('ins.adsbygoogle').forEach(function(el){
+      var st=el.getAttribute('data-anchor-status');
+      if(st===null && el.getAttribute('data-anchor-shown')===null) return;
+      if(st==='dismissed') return;
+      var cs=getComputedStyle(el); if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden') return;
+      var r=el.getBoundingClientRect();
+      if(r.height>0 && r.bottom>=window.innerHeight-2 && r.top>window.innerHeight/2) h=Math.max(h, window.innerHeight-r.top);
+    });
+    document.documentElement.style.setProperty('--ad-bottom', Math.round(h)+'px');
+  }
+  function later(){ if(!raf) raf=requestAnimationFrame(upd); }
+  new MutationObserver(later).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-anchor-status','data-anchor-shown']});
+  window.addEventListener('resize',later); setInterval(upd,2000); upd();
+})();
+</script>
 </body>
 </html>
