@@ -2100,7 +2100,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v4.99</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span></footer>
+  <footer><span id="verTap">Watch2Night v5.02</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -3983,17 +3983,42 @@ const TRANSLATIONS = {
   // Best-effort country auto-detection — updates state.region once resolved.
   // Deliberately non-blocking: the app works immediately with English/US
   // defaults regardless of how long (or whether) this ever resolves.
+  // Fallback when the IP lookup gives no country (the free geolocation service
+  // has a tight rate limit, so this does happen): use the device/browser
+  // language settings. "de-AT" -> Austria, "pl" -> Poland, "pt-BR" -> Brazil.
+  // Returns null for English or anything unsupported (then US/English stays).
+  const LANGUAGE_TO_DEFAULT_REGION = { pl: 'PL', de: 'DE', fr: 'FR', es: 'ES', pt: 'BR', hi: 'IN' };
+  function browserRegionGuess(){
+    let langs = [];
+    try { langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || '']; } catch(e) {}
+    for (const raw of langs) {
+      const parts = String(raw || '').replace('_', '-').split('-');
+      const lang = (parts[0] || '').toLowerCase();
+      const country = (parts[1] || '').toUpperCase();
+      if (country && REGION_TO_LANGUAGE[country] && (REGION_TO_LANGUAGE[country] === lang || lang === 'en')) {
+        if (lang === 'en' && country === 'US') return null;
+        return country;
+      }
+      if (LANGUAGE_TO_DEFAULT_REGION[lang]) return LANGUAGE_TO_DEFAULT_REGION[lang];
+      if (lang === 'en') return null;
+    }
+    return null;
+  }
+  function applyDetectedRegion(region){
+    if (!region || region === state.region) return;
+    state.region = region;
+    state.language = REGION_TO_LANGUAGE[state.region] || 'en';
+    applyStaticTranslations();
+    loadPlatformsForRegion(state.region);
+  }
+
   fetch(`${BACKEND_URL}/api/detect-region`)
     .then(r => r.ok ? r.json() : null)
     .then(data => {
-      if (data && data.region && data.region !== state.region) {
-        state.region = data.region;
-        state.language = REGION_TO_LANGUAGE[state.region] || 'en';
-        applyStaticTranslations();
-        loadPlatformsForRegion(state.region);
-      }
+      if (data && data.detected_country && data.region) applyDetectedRegion(data.region);
+      else applyDetectedRegion(browserRegionGuess());   // lookup failed: trust the device language
     })
-    .catch(() => {}); // silent — English/US defaults are perfectly fine fallbacks
+    .catch(() => applyDetectedRegion(browserRegionGuess()));
 
   function updateRegionDisclosure(){
     const regionKey = 'region_' + activeRegion().toLowerCase();
@@ -5481,19 +5506,37 @@ const TRANSLATIONS = {
     const balloon = document.getElementById('adfreeBalloon');
     if (!AdMob || (balloon && balloon.classList.contains('busy'))) return;
     if (balloon) balloon.classList.add('busy');
+    // The plugin reports "reward earned" while the video is STILL on screen
+    // (countdown finished, close button showing). A toast shown at that moment
+    // appears behind the video and is gone before the person is back, so the
+    // thank-you waits until the video has been closed.
+    let videoClosed = false, onVideoClosed = null, closedHandle = null;
+    try {
+      closedHandle = await AdMob.addListener('onRewardedVideoAdDismissed', () => {
+        videoClosed = true;
+        if (onVideoClosed) onVideoClosed();
+      });
+    } catch(e) {}
+    const afterVideoClosed = () => new Promise(resolve => {
+      if (videoClosed) return resolve();
+      onVideoClosed = resolve;
+      setTimeout(resolve, 120000);   // safety net: never wait forever
+    });
     try {
       await AdMob.prepareRewardVideoAd({ adId: adUnit('reward'), isTesting: ADS.TEST_MODE });
       await AdMob.showRewardVideoAd();           // resolves only when the reward was earned
       try { localStorage.setItem(ADS.KEY, String(Date.now() + ADS.FREE_HOURS * 3600 * 1000)); } catch(e) {}
       await hideAds();
       scheduleAdsRefresh();
-      showToast(t('adfree_done'));
+      await afterVideoClosed();
+      setTimeout(() => showToast(t('adfree_done')), 400);
     } catch(e) {
       const code = e && (e.code || e.message || '');
       adsLog('reward error', e);
       if (String(code).indexOf('REWARDED_AD_CANCELLED') === -1) showToast(t('adfree_unavailable'));
     } finally {
       if (balloon) balloon.classList.remove('busy');
+      try { if (closedHandle && closedHandle.remove) closedHandle.remove(); } catch(e) {}
     }
   }
 
