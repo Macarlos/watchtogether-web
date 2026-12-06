@@ -309,6 +309,22 @@
     justify-content:center;
   }
 
+  /* Movies | Series: always two side by side, also on phones (first row of the home screen) */
+  .path-row-pair{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+  }
+  .path-row-pair .path-card{ min-width:0; }
+  @media (max-width:480px){
+    .path-row-pair{ gap:.6rem; }
+    .path-row-pair .path-card{ padding:1.15rem .9rem; min-height:132px; }
+    .path-row-pair .path-card h3{ font-size:1.3rem; }
+    .path-row-pair .path-card p{ font-size:.78rem; line-height:1.35; max-width:100%; }
+    .path-row-pair .fan-poster{ width:28px; height:42px; }
+    .path-row-pair .fan-poster.fan-1{ right:12px; top:8px; }
+    .path-row-pair .fan-poster.fan-2{ right:-6px; top:12px; }
+  }
+
   .path-row-triple{
     display:grid;
     grid-template-columns:repeat(3, minmax(0, 1fr));
@@ -1796,7 +1812,21 @@
       </div>
 
       <div id="modePickerWrap">
-        <div class="path-row">
+        <div class="path-row path-row-pair">
+          <button class="path-card" id="btnPickMovies">
+            <div class="fan-poster fan-1" data-fan></div>
+            <div class="fan-poster fan-2" data-fan></div>
+            <h3 data-i18n="card_movies_title">Movies</h3>
+            <p data-i18n="card_movies_desc">A complete story in one sitting.</p>
+          </button>
+          <button class="path-card" id="btnPickSeries">
+            <div class="fan-poster fan-1" data-fan></div>
+            <div class="fan-poster fan-2" data-fan></div>
+            <h3 data-i18n="card_series_title">Series</h3>
+            <p data-i18n="card_series_desc">Something to binge over multiple episodes.</p>
+          </button>
+        </div>
+        <div class="path-row" style="margin-top:.85rem;">
           <button class="path-card" id="btnPickRecentlyAdded">
             <div class="fan-poster fan-1" data-fan></div>
             <div class="fan-poster fan-2" data-fan></div>
@@ -1823,20 +1853,6 @@
           </button>
         </div>
 
-        <div class="path-row" style="margin-top:.85rem;">
-          <button class="path-card" id="btnPickMovies">
-            <div class="fan-poster fan-1" data-fan></div>
-            <div class="fan-poster fan-2" data-fan></div>
-            <h3 data-i18n="card_movies_title">Movies</h3>
-            <p data-i18n="card_movies_desc">A complete story in one sitting.</p>
-          </button>
-          <button class="path-card" id="btnPickSeries">
-            <div class="fan-poster fan-1" data-fan></div>
-            <div class="fan-poster fan-2" data-fan></div>
-            <h3 data-i18n="card_series_title">Series</h3>
-            <p data-i18n="card_series_desc">Something to binge over multiple episodes.</p>
-          </button>
-        </div>
 
         <div class="path-row" style="margin-top:.85rem;">
           <button class="path-card family-card" id="btnPickFamily">
@@ -2109,7 +2125,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.04</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.05</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
