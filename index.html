@@ -620,6 +620,23 @@
   /* No AdSense inside the Android app — see the loader in <head>. */
   .in-app .ad-slot-responsive{ display:none !important; }
 
+  .home-about{
+    /* Uses the whole page width (not just the narrow app column), so the
+       text is short and calm; on wide screens the paragraphs sit side by side. */
+    --about-w:min(1100px, calc(100vw - 32px));
+    width:var(--about-w); max-width:none;
+    margin:2.2rem 0 .4rem;
+    align-self:center; flex-shrink:0; padding:1.4rem 0 0;   /* the column is a centred flexbox, so a wider box stays centred */
+    border-top:1px solid var(--border); text-align:left;
+    color:var(--muted); font-size:.86rem; line-height:1.65;
+  }
+  .home-about h2{ font-size:1rem; color:var(--ink); margin-bottom:.6rem; letter-spacing:.02em; column-span:all; }
+  @media (min-width:700px){ .home-about{ column-count:2; column-gap:2.2rem; } .home-about p{ break-inside:avoid; } }
+  @media (min-width:1000px){ .home-about{ column-count:3; } }
+  .home-about p{ margin-bottom:.75rem; }
+  .home-about a{ color:var(--teal); }
+  .in-app .home-about{ display:none; }
+
   /* Side ads (website only): two 300x600 rails in the empty space beside the
      content, only on wide screens, never on the home screen or while swiping. */
   .ad-rail{ display:none; }
@@ -1916,6 +1933,16 @@
         </button>
       </div>
 
+      <!-- Short description of Watch2Night: placed at the very end of the home
+           screen (below everything people use), quiet styling, website only. -->
+      <section class="home-about" id="homeAbout">
+        <h2 data-i18n="home_about_title">What is Watch2Night?</h2>
+        <p data-i18n="home_about_p1">Watch2Night is a free tool that answers the question everyone asks in the evening: what should we watch tonight? Instead of scrolling through endless catalogs, you pick the streaming services you actually have, choose a mood, and swipe through suggestions — right to save a title, left to skip it. In about a minute you have a short list for tonight.</p>
+        <p data-i18n="home_about_p2">It shows what is really available where you live. Watch2Night covers streaming availability in 20 countries — including Poland, the United States, the United Kingdom, Germany, France, Spain, Brazil and India — on services such as Netflix, Prime Video, Disney+, HBO Max, Apple TV and Canal+, plus many local ones. You can also browse each service's official Top 10, titles that just arrived, picks for the whole family, or see what people watch in other countries.</p>
+        <p data-i18n="home_about_p3">No account and no sign-up. Your picks are saved on your own device, and you can share your list with the person you're watching with, so you decide together.</p>
+        <p><a href="about.html" data-i18n="home_about_more">More about Watch2Night & FAQ</a></p>
+      </section>
+
       <div class="android-footer" id="androidFooter">
         <span class="af-text" data-i18n="android_footer_text">Take Watch2Night with you — free on Android.</span>
         <a class="ab-badge" href="https://play.google.com/store/apps/details?id=com.watch2night.app&amp;referrer=utm_source%3Dwatch2night.com%26utm_medium%3Dwebsite%26utm_campaign%3Dfooter_link" target="_blank" rel="noopener" aria-label="Get it on Google Play">
@@ -2149,7 +2176,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.07</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.09</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -2251,6 +2278,12 @@ const TRANSLATIONS = {
     android_banner_sub: "Free, no account. Same swipes, now on your home screen.",
     android_banner_close: "Close",
     android_footer_text: "Take Watch2Night with you — free on Android.",
+    home_about_title: "What is Watch2Night?",
+    home_about_p1: "Watch2Night is a free tool that answers the question everyone asks in the evening: what should we watch tonight? Instead of scrolling through endless catalogs, you pick the streaming services you actually have, choose a mood, and swipe through suggestions — right to save a title, left to skip it. In about a minute you have a short list for tonight.",
+    home_about_p2: "It shows what is really available where you live. Watch2Night covers streaming availability in 20 countries — including Poland, the United States, the United Kingdom, Germany, France, Spain, Brazil and India — on services such as Netflix, Prime Video, Disney+, HBO Max, Apple TV and Canal+, plus many local ones. You can also browse each service's official Top 10, titles that just arrived, picks for the whole family, or see what people watch in other countries.",
+    home_about_p3: "No account and no sign-up. Your picks are saved on your own device, and you can share your list with the person you're watching with, so you decide together.",
+    home_about_more: "More about Watch2Night & FAQ",
+    about_link: "About & FAQ",
     tour_skip: "Skip tour",
     tour_close: "Close tour",
     tour_step_count: "Step {current} of {total}",
@@ -2479,6 +2512,12 @@ const TRANSLATIONS = {
     android_banner_sub: "Gratis y sin cuenta. Los mismos swipes, ahora en tu pantalla de inicio.",
     android_banner_close: "Cerrar",
     android_footer_text: "Lleva Watch2Night contigo — gratis en Android.",
+    home_about_title: "¿Qué es Watch2Night?",
+    home_about_p1: "Watch2Night es una herramienta gratuita que responde a la pregunta que todos se hacen por la noche: ¿qué vemos hoy? En lugar de recorrer catálogos interminables, eliges los servicios de streaming que realmente tienes, eliges un estado de ánimo y deslizas entre las sugerencias: a la derecha para guardar un título, a la izquierda para descartarlo. En un minuto tienes una lista corta para esta noche.",
+    home_about_p2: "Muestra lo que de verdad está disponible donde vives. Watch2Night cubre la disponibilidad en streaming de 20 países —entre ellos España, México, Argentina, Colombia, Estados Unidos y el Reino Unido— en servicios como Netflix, Prime Video, Disney+, HBO Max, Apple TV y Movistar Plus, además de muchos locales. También puedes ver el Top 10 oficial de cada servicio, las novedades, propuestas para toda la familia o lo que se ve en otros países.",
+    home_about_p3: "Sin cuenta y sin registro. Tus elecciones se guardan en tu propio dispositivo y puedes compartir tu lista con quien vas a ver la película, para decidir juntos.",
+    home_about_more: "Más sobre Watch2Night y preguntas frecuentes",
+    about_link: "Acerca de y FAQ",
     tour_skip: "Saltar tutorial",
     tour_close: "Cerrar tutorial",
     tour_step_count: "Paso {current} de {total}",
@@ -2707,6 +2746,12 @@ const TRANSLATIONS = {
     android_banner_sub: "Grátis e sem conta. Os mesmos swipes, agora na sua tela inicial.",
     android_banner_close: "Fechar",
     android_footer_text: "Leve o Watch2Night com você — grátis no Android.",
+    home_about_title: "O que é o Watch2Night?",
+    home_about_p1: "O Watch2Night é uma ferramenta gratuita que responde à pergunta que todo mundo faz à noite: o que vamos assistir hoje? Em vez de rolar catálogos sem fim, você escolhe os serviços de streaming que realmente tem, escolhe um clima e desliza pelas sugestões — para a direita para salvar um título, para a esquerda para pular. Em cerca de um minuto você tem uma lista curta para hoje à noite.",
+    home_about_p2: "Ele mostra o que está realmente disponível onde você mora. O Watch2Night cobre a disponibilidade em streaming de 20 países — incluindo Brasil, Portugal, Estados Unidos e Reino Unido — em serviços como Netflix, Prime Video, Disney+, HBO Max, Apple TV e Globoplay, além de muitos locais. Você também pode ver o Top 10 oficial de cada serviço, as novidades, sugestões para toda a família ou o que as pessoas assistem em outros países.",
+    home_about_p3: "Sem conta e sem cadastro. Suas escolhas ficam salvas no seu próprio dispositivo, e você pode compartilhar sua lista com quem vai assistir com você, para decidirem juntos.",
+    home_about_more: "Mais sobre o Watch2Night e perguntas frequentes",
+    about_link: "Sobre e FAQ",
     tour_skip: "Pular tutorial",
     tour_close: "Fechar tutorial",
     tour_step_count: "Passo {current} de {total}",
@@ -2935,6 +2980,12 @@ const TRANSLATIONS = {
     android_banner_sub: "Gratuit, sans compte. Les mêmes swipes, maintenant sur votre écran d'accueil.",
     android_banner_close: "Fermer",
     android_footer_text: "Emportez Watch2Night partout — gratuit sur Android.",
+    home_about_title: "Qu’est-ce que Watch2Night ?",
+    home_about_p1: "Watch2Night est un outil gratuit qui répond à la question que tout le monde se pose le soir : qu’est-ce qu’on regarde ce soir ? Au lieu de faire défiler des catalogues sans fin, vous choisissez les services de streaming auxquels vous êtes abonné, une ambiance, puis vous faites glisser les suggestions — à droite pour enregistrer un titre, à gauche pour le passer. En une minute environ, vous avez une courte liste pour la soirée.",
+    home_about_p2: "Il montre ce qui est vraiment disponible là où vous vivez. Watch2Night couvre la disponibilité en streaming dans 20 pays — dont la France, la Suisse, l’Allemagne, l’Espagne, le Royaume-Uni et les États-Unis — sur des services comme Netflix, Prime Video, Disney+, HBO Max, Apple TV, Canal+ et ARTE, ainsi que de nombreux services locaux. Vous pouvez aussi consulter le Top 10 officiel de chaque service, les nouveautés, des idées pour toute la famille ou ce que l’on regarde dans d’autres pays.",
+    home_about_p3: "Pas de compte, pas d’inscription. Vos choix sont enregistrés sur votre propre appareil, et vous pouvez partager votre liste avec la personne avec qui vous regardez, pour décider ensemble.",
+    home_about_more: "En savoir plus sur Watch2Night et FAQ",
+    about_link: "À propos et FAQ",
     tour_skip: "Passer le tutoriel",
     tour_close: "Fermer le tutoriel",
     tour_step_count: "Étape {current} sur {total}",
@@ -3163,6 +3214,12 @@ const TRANSLATIONS = {
     android_banner_sub: "Kostenlos, ohne Konto. Dieselben Swipes, jetzt auf deinem Startbildschirm.",
     android_banner_close: "Schließen",
     android_footer_text: "Nimm Watch2Night mit — kostenlos für Android.",
+    home_about_title: "Was ist Watch2Night?",
+    home_about_p1: "Watch2Night ist ein kostenloses Tool, das die Frage beantwortet, die sich abends jeder stellt: Was schauen wir heute? Statt durch endlose Kataloge zu scrollen, wählst du die Streamingdienste, die du wirklich hast, eine Stimmung, und wischst durch die Vorschläge — nach rechts, um einen Titel zu speichern, nach links, um ihn zu überspringen. In etwa einer Minute hast du eine kurze Liste für heute Abend.",
+    home_about_p2: "Es zeigt, was dort, wo du wohnst, wirklich verfügbar ist. Watch2Night deckt die Streaming-Verfügbarkeit in 20 Ländern ab — darunter Deutschland, Österreich, die Schweiz, Polen, Großbritannien und die USA — bei Diensten wie Netflix, Prime Video, Disney+, HBO Max, Apple TV, Joyn und RTL+ sowie vielen lokalen Angeboten. Du kannst auch die offiziellen Top 10 jedes Dienstes, Neuheiten, Vorschläge für die ganze Familie oder das, was man in anderen Ländern schaut, ansehen.",
+    home_about_p3: "Kein Konto, keine Registrierung. Deine Auswahl wird auf deinem eigenen Gerät gespeichert, und du kannst deine Liste mit der Person teilen, mit der du schaust, um gemeinsam zu entscheiden.",
+    home_about_more: "Mehr über Watch2Night & häufige Fragen",
+    about_link: "Über uns & FAQ",
     tour_skip: "Tour überspringen",
     tour_close: "Tour schließen",
     tour_step_count: "Schritt {current} von {total}",
@@ -3391,6 +3448,12 @@ const TRANSLATIONS = {
     android_banner_sub: "मुफ़्त, बिना अकाउंट। वही स्वाइप, अब आपके होम स्क्रीन पर।",
     android_banner_close: "बंद करें",
     android_footer_text: "Watch2Night को अपने साथ रखें — Android पर मुफ़्त।",
+    home_about_title: "Watch2Night क्या है?",
+    home_about_p1: "Watch2Night एक मुफ़्त टूल है जो उस सवाल का जवाब देता है जो हर शाम सब पूछते हैं: आज रात क्या देखें? अंतहीन कैटलॉग स्क्रॉल करने के बजाय, आप वे स्ट्रीमिंग सेवाएँ चुनते हैं जो सच में आपके पास हैं, एक मूड चुनते हैं और सुझावों को स्वाइप करते हैं — सेव करने के लिए दाईं ओर, छोड़ने के लिए बाईं ओर। लगभग एक मिनट में आज रात के लिए एक छोटी सूची तैयार।",
+    home_about_p2: "यह दिखाता है कि आप जहाँ रहते हैं वहाँ वास्तव में क्या उपलब्ध है। Watch2Night 20 देशों में स्ट्रीमिंग उपलब्धता दिखाता है — जिनमें भारत, अमेरिका, यूनाइटेड किंगडम, सिंगापुर और संयुक्त अरब अमीरात शामिल हैं — Netflix, Prime Video, Apple TV जैसी सेवाओं और कई स्थानीय सेवाओं पर। आप हर सेवा का आधिकारिक टॉप 10, नई रिलीज़, पूरे परिवार के लिए सुझाव या दूसरे देशों में लोग क्या देख रहे हैं, यह भी देख सकते हैं।",
+    home_about_p3: "कोई अकाउंट नहीं, कोई साइन-अप नहीं। आपकी पसंद आपके अपने डिवाइस पर सेव रहती है, और आप अपनी सूची उस व्यक्ति के साथ साझा कर सकते हैं जिसके साथ आप देख रहे हैं, ताकि आप मिलकर तय करें।",
+    home_about_more: "Watch2Night के बारे में और सामान्य प्रश्न",
+    about_link: "परिचय और प्रश्न",
     tour_skip: "टूर छोड़ें",
     tour_close: "टूर बंद करें",
     tour_step_count: "चरण {current} / {total}",
@@ -3619,6 +3682,12 @@ const TRANSLATIONS = {
     android_banner_sub: "Za darmo, bez konta. Te same swipe'y, teraz na ekranie głównym.",
     android_banner_close: "Zamknij",
     android_footer_text: "Zabierz Watch2Night ze sobą — za darmo na Androida.",
+    home_about_title: "Czym jest Watch2Night?",
+    home_about_p1: "Watch2Night to darmowe narzędzie, które odpowiada na pytanie, jakie każdy zadaje sobie wieczorem: co dziś obejrzeć? Zamiast przewijać niekończące się katalogi, wybierasz serwisy streamingowe, które naprawdę masz, wybierasz nastrój i przesuwasz propozycje — w prawo, żeby zapisać tytuł, w lewo, żeby go pominąć. W około minutę masz krótką listę na dzisiejszy wieczór.",
+    home_about_p2: "Pokazuje to, co jest naprawdę dostępne tam, gdzie mieszkasz. Watch2Night obejmuje dostępność w serwisach streamingowych w 20 krajach — m.in. w Polsce, Niemczech, Wielkiej Brytanii, USA, Francji i Hiszpanii — na Netflixie, Prime Video, Disney+, HBO Max, Apple TV, Canal+, w Playerze, Polsat Box Go, SkyShowtime i innych. Możesz też przeglądać oficjalne Top 10 każdego serwisu, nowości, propozycje dla całej rodziny albo sprawdzić, co oglądają ludzie w innych krajach.",
+    home_about_p3: "Bez konta i bez rejestracji. Twoje wybory zapisują się na Twoim urządzeniu, a listą możesz podzielić się z osobą, z którą oglądasz, i zdecydować razem.",
+    home_about_more: "Więcej o Watch2Night i najczęstsze pytania",
+    about_link: "O nas i FAQ",
     tour_skip: "Pomiń samouczek",
     tour_close: "Zamknij samouczek",
     tour_step_count: "Krok {current} z {total}",
@@ -4026,11 +4095,12 @@ const TRANSLATIONS = {
   // The Legal & Privacy page exists in all 7 languages; open it in the one the
   // person is currently using (keeps any #anchor, e.g. #cookies).
   function updateLegalLinks(){
-    document.querySelectorAll('a[href^="legal.html"]').forEach(a => {
+    document.querySelectorAll('a[href^="legal.html"], a[href^="about.html"]').forEach(a => {
       const raw = a.getAttribute('href');
+      const page = raw.split(/[?#]/)[0];
       const hashAt = raw.indexOf('#');
       const hash = hashAt >= 0 ? raw.slice(hashAt) : '';
-      a.setAttribute('href', 'legal.html?lang=' + encodeURIComponent(state.language || 'en') + hash);
+      a.setAttribute('href', page + '?lang=' + encodeURIComponent(state.language || 'en') + hash);
     });
   }
 
