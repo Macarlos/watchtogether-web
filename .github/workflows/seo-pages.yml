@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "watch2night-bot"
           git config user.email "watch2night-bot@users.noreply.github.com"
-          for p in pl us gb sitemap.xml robots.txt tools/seo/overview_cache.json; do
+          for p in pl us gb sitemap.xml robots.txt tools/seo/overview_cache.json tools/seo/top10_history.json; do
             if [ -e "$p" ]; then git add -A -- "$p"; fi
           done
           if git diff --cached --quiet; then

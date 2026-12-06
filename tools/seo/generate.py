@@ -35,6 +35,7 @@ SITE = "https://watch2night.com"
 PLAY_URL = "https://play.google.com/store/apps/details?id=com.watch2night.app"
 ROOT = pathlib.Path(os.environ.get("W2N_SITE_ROOT", pathlib.Path(__file__).resolve().parents[2]))
 CACHE_FILE = ROOT / "tools" / "seo" / "overview_cache.json"
+HISTORY_FILE = ROOT / "tools" / "seo" / "top10_history.json"   # last week's Top 10s, for "what changed"
 
 MAX_SERVICES_PER_COUNTRY = 10    # top of the backend's list for that country
 NEW_ITEMS = 12                   # per type (movies / series) on "new" pages
@@ -216,6 +217,7 @@ a{color:var(--teal)}
 h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.1;margin-bottom:.6rem}
 h2{font-size:1.25rem;margin:2rem 0 .8rem;color:var(--teal)}
 .intro{color:#cfd3e0;margin-bottom:1.2rem}
+.insight{color:#d7dae5;background:rgba(52,217,192,.07);border-left:3px solid var(--teal);padding:.6rem .8rem;border-radius:0 10px 10px 0;margin:-.2rem 0 .9rem;font-size:.92rem}
 .updated{color:var(--muted);font-size:.8rem;margin-bottom:1.2rem}
 .cta{display:inline-block;background:var(--amber);color:#1a1305;font-weight:800;text-decoration:none;padding:.85rem 1.2rem;border-radius:999px;margin:.4rem 0 .3rem}
 .cta-note{color:var(--muted);font-size:.85rem;margin-bottom:1rem}
@@ -310,12 +312,140 @@ def page_html(lang, title, desc, canonical, body, jsonld=None, app_link="/"):
 """
 
 
+GENRES_PL = {
+    "Action": "Akcja", "Adventure": "Przygodowy", "Animation": "Animacja", "Comedy": "Komedia",
+    "Crime": "Kryminał", "Documentary": "Dokumentalny", "Drama": "Dramat", "Family": "Familijny",
+    "Fantasy": "Fantasy", "History": "Historyczny", "Horror": "Horror", "Music": "Muzyczny",
+    "Mystery": "Tajemnica", "Romance": "Romans", "Science Fiction": "Sci-Fi", "Thriller": "Thriller",
+    "War": "Wojenny", "Western": "Western", "Reality": "Reality show", "News": "Wiadomości",
+    "Talk Show": "Talk-show", "Sport": "Sport", "Biography": "Biograficzny", "Musical": "Musical",
+}
+
+
+def g_name(g, lang):
+    return GENRES_PL.get(g, g) if lang == "pl" else g
+
+
+INS = {
+    "pl": {
+        "top_new": "Na 1. miejscu: {t}{y} — nowość na szczycie w tym tygodniu.",
+        "top_stay": "Na 1. miejscu: {t}{y} — {n}. tydzień z rzędu na szczycie.",
+        "top_first": "Na 1. miejscu: {t}{y}.",
+        "changed": "{n} z {total} pozycji to nowe wejścia w porównaniu z poprzednim tygodniem.",
+        "changed_none": "Lista bez zmian w składzie w porównaniu z poprzednim tygodniem.",
+        "genre": "Najczęstszy gatunek: {g} ({n} z {total}).",
+        "span": "Najnowsza premiera to {t} ({y}), najstarszy tytuł na liście — {t2} ({y2}).",
+        "new_count": "W zestawieniu {n} {word}{genre}.",
+        "new_words": ("tytuł", "tytuły", "tytułów"),
+        "new_genre": ", najczęściej z gatunku {g}",
+        "new_recent": " {k} z nich to premiery z {y} roku lub nowsze.",
+    },
+    "en": {
+        "top_new": "At No. 1: {t}{y} — new at the top this week.",
+        "top_stay": "At No. 1: {t}{y} — week {n} in a row at the top.",
+        "top_first": "At No. 1: {t}{y}.",
+        "changed": "{n} of the {total} entries are new compared with last week.",
+        "changed_none": "Same titles as last week, only the order changed.",
+        "genre": "Most common genre: {g} ({n} of {total}).",
+        "span": "The newest release is {t} ({y}); the oldest title on the list is {t2} ({y2}).",
+        "new_count": "This list has {n} {word}{genre}.",
+        "new_words": ("title", "titles", "titles"),
+        "new_genre": ", most often {g}",
+        "new_recent": " {k} of them were released in {y} or later.",
+    },
+}
+
+
+def pl_plural(n, forms):
+    one, few, many = forms
+    if n == 1:
+        return one
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return few
+    return many
+
+
+def top_genre(items, lang):
+    counts = {}
+    for it in items:
+        for g in (it.get("genres") or [])[:2]:
+            counts[g] = counts.get(g, 0) + 1
+    if not counts:
+        return None, 0
+    g, n = max(counts.items(), key=lambda kv: (kv[1], kv[0]))
+    return g_name(g, lang), n
+
+
+def load_history():
+    try:
+        return json.loads(HISTORY_FILE.read_text("utf-8"))
+    except Exception:
+        return {}
+
+
+def top10_insight(key, items, lang, history, today):
+    """A few sentences that are specific to this week's list (not just the list
+    itself): what is No. 1 and for how long, what changed since last week, the
+    dominant genre, newest vs oldest title. Also updates the history."""
+    t = INS[lang]
+    if not items:
+        return ""
+    ids = [it.get("watchmode_id") for it in items]
+    top = items[0]
+    ytxt = f" ({top['year']})" if top.get("year") else ""
+    prev = history.get(key)
+    sentences = []
+    if prev and prev.get("ids"):
+        days = (today - datetime.date.fromisoformat(prev["date"])).days
+        if prev.get("top") == ids[0]:
+            weeks = prev.get("weeks", 1) + (1 if days >= 5 else 0)
+            sentences.append(t["top_stay"].format(t=top.get("title"), y=ytxt, n=weeks) if weeks > 1
+                             else t["top_first"].format(t=top.get("title"), y=ytxt))
+        else:
+            weeks = 1
+            sentences.append(t["top_new"].format(t=top.get("title"), y=ytxt))
+        fresh = len([i for i in ids if i not in set(prev["ids"])])
+        sentences.append(t["changed"].format(n=fresh, total=len(ids)) if fresh else t["changed_none"])
+        if days < 5:            # a re-run in the same week keeps last week as the reference
+            new_entry = prev
+        else:
+            new_entry = {"date": today.isoformat(), "ids": ids, "top": ids[0], "weeks": weeks}
+    else:
+        sentences.append(t["top_first"].format(t=top.get("title"), y=ytxt))
+        new_entry = {"date": today.isoformat(), "ids": ids, "top": ids[0], "weeks": 1}
+    history[key] = new_entry
+    g, n = top_genre(items, lang)
+    if g and n >= 2:
+        sentences.append(t["genre"].format(g=g, n=n, total=len(items)))
+    dated = [it for it in items if it.get("year")]
+    if len(dated) >= 2:
+        newest = max(dated, key=lambda x: x["year"]); oldest = min(dated, key=lambda x: x["year"])
+        if newest["year"] != oldest["year"]:
+            sentences.append(t["span"].format(t=newest.get("title"), y=newest["year"], t2=oldest.get("title"), y2=oldest["year"]))
+    return " ".join(sentences)
+
+
+def new_insight(items, lang, today):
+    t = INS[lang]
+    if not items:
+        return ""
+    n = len(items)
+    word = pl_plural(n, t["new_words"]) if lang == "pl" else (t["new_words"][0] if n == 1 else t["new_words"][1])
+    g, gn = top_genre(items, lang)
+    text = t["new_count"].format(n=n, word=word, genre=t["new_genre"].format(g=g) if g and gn >= 2 else "")
+    year = today.year - 1
+    k = len([it for it in items if (it.get("year") or 0) >= year])
+    if k:
+        text += t["new_recent"].format(k=k, y=year)
+    return text
+
+
 def title_li(item, lang, cache, rank=None):
     t = TXT[lang]
     year = item.get("year") or ""
     if item.get("end_year") and item.get("end_year") != year:
         year = f"{year}–{item['end_year']}"
-    genres = ", ".join((item.get("genres") or [])[:3])
+    genres = ", ".join(g_name(g, lang) for g in (item.get("genres") or [])[:3])
     bits = [str(year)] if year else []
     if genres:
         bits.append(genres)
@@ -372,7 +502,7 @@ def nav_links(region, services, lang, current_id=None):
             f'<h2>{e(t["other_countries"])}</h2><div class="links">{other}</div>')
 
 
-def build_country(region, today, cache):
+def build_country(region, today, cache, history):
     c = COUNTRIES[region]
     lang = c["lang"]
     t = TXT[lang]
@@ -408,7 +538,11 @@ def build_country(region, today, cache):
                     items = lists[ctype]
                     if not items:
                         continue
-                    body.append(f"<h2>{e(label)}</h2><ol class=\"titles\">")
+                    body.append(f"<h2>{e(label)}</h2>")
+                    ins = top10_insight(f"{region}/{s['id']}/{ctype}", items, lang, history, today)
+                    if ins:
+                        body.append(f'<p class="insight">{e(ins)}</p>')
+                    body.append('<ol class="titles">')
                     body += [title_li(it, lang, cache, rank=it.get("rank") or i) for i, it in enumerate(items, start=1)]
                     body.append("</ol>")
                     if first:
@@ -444,7 +578,11 @@ def build_country(region, today, cache):
                 items = lists[ctype]
                 if not items:
                     continue
-                body.append(f"<h2>{e(label)}</h2><ul class=\"titles\">")
+                body.append(f"<h2>{e(label)}</h2>")
+                ins = new_insight(items, lang, today)
+                if ins:
+                    body.append(f'<p class="insight">{e(ins)}</p>')
+                body.append('<ul class="titles">')
                 body += [title_li(it, lang, cache) for it in items]
                 body.append("</ul>")
                 if first:
@@ -487,7 +625,7 @@ def build_country(region, today, cache):
 
 
 def write_sitemap(today):
-    urls = [("/", "daily"), ("/legal.html", "monthly")]
+    urls = [("/", "daily"), ("/about.html", "monthly"), ("/legal.html", "monthly")]
     for region, c in COUNTRIES.items():
         base = ROOT / c["slug"]
         if not base.exists():
@@ -513,10 +651,12 @@ def main():
         print("Backend not reachable — nothing written.", file=sys.stderr)
         sys.exit(1)
     cache = load_cache()
+    history = load_history()
     written = []
     for region in COUNTRIES:
-        written += build_country(region, today, cache)
+        written += build_country(region, today, cache, history)
     save_cache(cache)
+    HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, sort_keys=True, indent=0), "utf-8")
     if not written:
         print("No pages could be built — nothing else written.", file=sys.stderr)
         sys.exit(1)
