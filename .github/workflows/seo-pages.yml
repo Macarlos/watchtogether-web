@@ -40,5 +40,8 @@ jobs:
             echo "No changes."
           else
             git commit -m "SEO pages: weekly update $(date -u +%Y-%m-%d)"
+            # If someone pushed to the repo while the job was running, take
+            # their changes first instead of failing ("fetch first").
+            git pull --rebase --autostash || true
             git push
           fi
