@@ -2181,7 +2181,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.11</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.12</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -3925,6 +3925,22 @@ const TRANSLATIONS = {
       }
     } catch (e) {}
     const body = { platform: detectOpenPlatform() };
+    // Where the visitor came from — only a site name (google.com, reddit.com…),
+    // a utm_source tag, "direct", or for the app "app". Never a full address.
+    try {
+      const q = new URLSearchParams(location.search);
+      const utm = (q.get('utm_source') || '').toLowerCase().trim();
+      let src = '';
+      if (utm) src = utm;
+      else if (document.referrer) {
+        const r = new URL(document.referrer);
+        if (r.protocol === 'android-app:') src = 'android-app:' + r.hostname;
+        else if (r.hostname && r.hostname.replace(/^www\./, '') !== location.hostname.replace(/^www\./, '')) src = r.hostname.replace(/^www\./, '');
+        else if (r.pathname && r.pathname !== '/' && /^\/(pl|us|gb)\//.test(r.pathname)) src = 'watch2night top-10 pages';
+      }
+      if (!src) src = body.platform === 'app' ? 'app' : (q.get('top10') || q.get('platform') ? 'watch2night top-10 pages' : 'direct');
+      body.src = src.slice(0, 60);
+    } catch (e) {}
     const did = getDeviceId();
     if (did) body.did = did;
     fetch(`${BACKEND_URL}/api/ping`, { method: 'POST', body: JSON.stringify(body) }).catch(() => {});
