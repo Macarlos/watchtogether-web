@@ -955,6 +955,26 @@
     transition:border-color .15s, background .15s;
   }
   .platform-option:hover{ border-color:var(--amber); }
+  /* v5.13: services outside the main list stay hidden behind a toggle
+     button; one the person already selected stays visible. */
+  .chip-group:not(.show-more) .chip.chip-extra:not([data-active="true"]),
+  #singlePlatformList:not(.show-more) .platform-option.platform-extra:not(.selected){ display:none; }
+  .more-platforms-toggle{
+    flex-basis:100%;
+    width:100%;
+    background:transparent;
+    border:1.5px dashed var(--border);
+    border-radius:10px;
+    padding:.6rem .9rem;
+    color:var(--muted);
+    font-weight:600;
+    font-size:.88rem;
+    font-family:var(--font-body);
+    cursor:pointer;
+    touch-action:manipulation;
+    transition:border-color .15s, color .15s;
+  }
+  .more-platforms-toggle:hover{ border-color:var(--amber); color:var(--amber); }
   .platform-option.selected{
     background:rgba(255,176,32,.12);
     border-color:var(--amber);
@@ -2181,7 +2201,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.12</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.13</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -2258,6 +2278,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "The official Top 10 chart, published by the service itself.",
     top10week_question: "Which service's official Top 10?",
     single_platform_question: "Which platform?",
+    more_platforms_btn: "See other available platforms ({n})",
+    fewer_platforms_btn: "Show fewer platforms",
     recently_added_platform_question: "Which platforms?",
     card_recently_added_title: "Recently added",
     card_recently_added_desc: "Just landed on your platforms.",
@@ -2492,6 +2514,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "El Top 10 oficial, publicado por el propio servicio.",
     top10week_question: "¿El Top 10 oficial de qué servicio?",
     single_platform_question: "¿Qué plataforma?",
+    more_platforms_btn: "Ver otras plataformas disponibles ({n})",
+    fewer_platforms_btn: "Mostrar menos plataformas",
     recently_added_platform_question: "¿Qué plataformas?",
     card_recently_added_title: "Recién añadidos",
     card_recently_added_desc: "Recién llegados a tus plataformas.",
@@ -2726,6 +2750,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "O Top 10 oficial, publicado pelo próprio serviço.",
     top10week_question: "O Top 10 oficial de qual serviço?",
     single_platform_question: "Qual plataforma?",
+    more_platforms_btn: "Ver outras plataformas disponíveis ({n})",
+    fewer_platforms_btn: "Mostrar menos plataformas",
     recently_added_platform_question: "Quais plataformas?",
     card_recently_added_title: "Adicionados recentemente",
     card_recently_added_desc: "Acabaram de chegar às suas plataformas.",
@@ -2960,6 +2986,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "Le Top 10 officiel, publié par le service lui-même.",
     top10week_question: "Le Top 10 officiel de quel service ?",
     single_platform_question: "Quelle plateforme ?",
+    more_platforms_btn: "Voir les autres plateformes disponibles ({n})",
+    fewer_platforms_btn: "Afficher moins de plateformes",
     recently_added_platform_question: "Quelles plateformes ?",
     card_recently_added_title: "Ajoutés récemment",
     card_recently_added_desc: "Tout juste arrivés sur vos plateformes.",
@@ -3194,6 +3222,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "Die offiziellen Top 10, direkt vom Streamingdienst.",
     top10week_question: "Die offiziellen Top 10 welches Dienstes?",
     single_platform_question: "Welche Plattform?",
+    more_platforms_btn: "Weitere verfügbare Plattformen anzeigen ({n})",
+    fewer_platforms_btn: "Weniger Plattformen anzeigen",
     recently_added_platform_question: "Welche Plattformen?",
     card_recently_added_title: "Kürzlich hinzugefügt",
     card_recently_added_desc: "Gerade erst auf deinen Plattformen gelandet.",
@@ -3428,6 +3458,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "आधिकारिक टॉप 10, सीधे स्ट्रीमिंग सेवा से।",
     top10week_question: "किस सेवा का आधिकारिक टॉप 10?",
     single_platform_question: "कौन सा प्लेटफ़ॉर्म?",
+    more_platforms_btn: "अन्य उपलब्ध प्लेटफ़ॉर्म देखें ({n})",
+    fewer_platforms_btn: "कम प्लेटफ़ॉर्म दिखाएँ",
     recently_added_platform_question: "कौन से प्लेटफ़ॉर्म?",
     card_recently_added_title: "हाल ही में जोड़े गए",
     card_recently_added_desc: "अभी-अभी आपके प्लेटफ़ॉर्म पर आए।",
@@ -3662,6 +3694,8 @@ const TRANSLATIONS = {
     card_top10week_desc: "Oficjalne Top 10 publikowane przez sam serwis.",
     top10week_question: "Oficjalne Top 10 którego serwisu?",
     single_platform_question: "Która platforma?",
+    more_platforms_btn: "Zobacz inne dostępne platformy ({n})",
+    fewer_platforms_btn: "Pokaż mniej platform",
     recently_added_platform_question: "Które platformy?",
     card_recently_added_title: "Ostatnio dodane",
     card_recently_added_desc: "Właśnie pojawiły się na twoich platformach.",
@@ -4257,7 +4291,12 @@ const TRANSLATIONS = {
         // resolved, or an explore session started/ended) while this was in flight.
         if (region !== activeRegion()) return;
         if (data && Array.isArray(data.platforms) && data.platforms.length > 0){
-          state.availablePlatforms = data.platforms;
+          // v5.13: the rest of the country's services come after the main
+          // list, flagged "more", and sit behind a toggle button.
+          const more = Array.isArray(data.more_platforms)
+            ? data.more_platforms.map(p => Object.assign({}, p, { more: true }))
+            : [];
+          state.availablePlatforms = data.platforms.concat(more);
           rebuildPlatformChips();
         }
       })
@@ -4268,7 +4307,7 @@ const TRANSLATIONS = {
     state.platforms.clear();
     ['chipPlatforms', 'chipPlatformsAdjust'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = '';
+      if (el){ el.innerHTML = ''; el.classList.remove('show-more'); }
     });
     buildChips(document.getElementById('chipPlatforms'), state.availablePlatforms, state.platforms);
     buildChips(document.getElementById('chipPlatformsAdjust'), state.availablePlatforms, state.platforms);
@@ -4653,14 +4692,16 @@ const TRANSLATIONS = {
     const list = document.getElementById('singlePlatformList');
     const confirmBtn = document.getElementById('btnConfirmPlatformSelection');
     list.innerHTML = '';
+    list.classList.remove('show-more');
     platformPickerSelection = new Set();
     confirmBtn.style.display = multi ? 'flex' : 'none';
     confirmBtn.disabled = multi; // multi mode starts disabled until at least one platform is picked
 
-    state.availablePlatforms.filter(p => !filter || filter(p)).forEach(p => {
+    const pickerItems = state.availablePlatforms.filter(p => !filter || filter(p));
+    pickerItems.forEach(p => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'platform-option';
+      btn.className = 'platform-option' + (p.more ? ' platform-extra' : '');
       btn.innerHTML = p.logo_url
         ? `<img src="${escapeHtml(p.logo_url)}" alt="" />${escapeHtml(p.label)}`
         : `<span class="dot"></span>${escapeHtml(p.label)}`;
@@ -4678,6 +4719,7 @@ const TRANSLATIONS = {
       });
       list.appendChild(btn);
     });
+    addMorePlatformsToggle(list, pickerItems.filter(p => p.more).length);
 
     // Reassigned (not addEventListener'd) each time this function runs —
     // this dialog gets reopened many times across a session, and .onclick
@@ -4810,6 +4852,7 @@ const TRANSLATIONS = {
       chip.dataset.moodId = item.id; // language-independent lookup, e.g. for finding the "all" chip
       chip.setAttribute('aria-pressed', 'false');
       chip.dataset.active = 'false';
+      if(item.more) chip.classList.add('chip-extra');
       // Platform chips carry a real logo_url (sourced from MOTN, the same
       // licensed data already safely powering the logos on the movie
       // details page) — show that instead of the generic dot when it's
@@ -4838,7 +4881,31 @@ const TRANSLATIONS = {
       });
       container.appendChild(chip);
     });
+    addMorePlatformsToggle(container, items.filter(i => i.more).length);
   }
+
+  // v5.13: one full-width button under the main platforms that shows (or
+  // hides again) every other service available in the country.
+  function addMorePlatformsToggle(container, count){
+    if(!count) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'more-platforms-toggle';
+    btn.dataset.count = String(count);
+    btn.addEventListener('click', () => {
+      container.classList.toggle('show-more');
+      labelMorePlatformsToggle(btn);
+    });
+    container.appendChild(btn);
+    labelMorePlatformsToggle(btn);
+  }
+  function labelMorePlatformsToggle(btn){
+    const open = btn.parentElement ? btn.parentElement.classList.contains('show-more') : false;
+    btn.textContent = open ? t('fewer_platforms_btn') : t('more_platforms_btn', { n: btn.dataset.count });
+  }
+  document.addEventListener('w2n-language-applied', () => {
+    document.querySelectorAll('.more-platforms-toggle').forEach(labelMorePlatformsToggle);
+  });
 
   document.getElementById('btnCreateRoom').addEventListener('click', () => {
     buildDeck();
