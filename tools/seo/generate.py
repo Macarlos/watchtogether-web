@@ -9,6 +9,8 @@ app uses, by calling the PUBLIC Watch2Night backend (no API keys needed here):
   /pl/<service>/top-10/      official Top 10 (movies + series) of a service
   /pl/<service>/nowosci/     titles newly added to a service
   /us/..., /gb/...           same in English (".../new/")
+  /us/free-movies-tonight/   free, legal services (Tubi, Pluto TV...) — also /gb/
+  /trending-vs-popular/      short evergreen explainer (English)
   /sitemap.xml, /robots.txt
 
 Run from the root of the website repo:   python tools/seo/generate.py
@@ -42,6 +44,20 @@ NEW_ITEMS = 12                   # per type (movies / series) on "new" pages
 REQUEST_GAP_SECONDS = float(os.environ.get("W2N_GAP", "2.3"))  # backend allows 30 requests/min per IP — stay under it
 MAX_TRANSLATIONS_PER_RUN = 300   # Polish descriptions fetched per run (cached afterwards)
 OVERVIEW_MAX_CHARS = 260
+
+# Other names people search for a service (shown in the page text).
+ALIASES = {
+    "en": {"prime": "Amazon Prime Video or Amazon Prime", "hbo": "HBO Max or HBO", "disney": "Disney Plus",
+           "apple": "Apple TV+ or Apple TV Plus", "paramount": "Paramount Plus", "itvx": "ITV Hub or ITV X",
+           "all4": "Channel 4 or All 4", "channel5": "Channel 5 or My5", "iplayer": "BBC iPlayer"},
+}
+# Services that always get pages in a country, even if they're not in the
+# backend's main list (people search for them).
+PRIORITY_SERVICES = {"GB": ["itvx", "all4", "channel5"]}
+# Free, legal, ad-supported services for the "free tonight" page.
+FREE_SERVICES = {"US": ["tubi", "plutotv", "plex"], "GB": ["itvx", "all4", "channel5", "plutotv"]}
+FREE_SLUG = "free-movies-tonight"
+FREE_ITEMS = 8   # per service and type
 
 # ── Countries in the pilot ─────────────────────────────────────────────────
 COUNTRIES = {
@@ -96,14 +112,22 @@ TXT = {
         "play": "Pobierz aplikację na Androida",
     },
     "en": {
-        "top_title": "Top 10 on {svc} {cin} this week – movies & shows | Watch2Night",
-        "top_h1": "Top 10 on {svc} {cin}",
-        "top_desc": "The official Top 10 movies and shows on {svc} {cin}, updated {date}. See what everyone is watching and pick something for tonight.",
-        "top_intro": "The official Top 10 chart published by {svc} {cin}. List from {date} — we refresh it every week.",
-        "new_title": "New on {svc} {cin} this week | Watch2Night",
-        "new_h1": "New on {svc} {cin}",
-        "new_desc": "Movies and shows that just arrived on {svc} {cin} (as of {date}). See what's new to watch.",
-        "new_intro": "Titles recently added to the {svc} catalog {cin}. As of {date} — refreshed every week.",
+        "top_title": "{svc} Top 10 this week {cin} – today's top movies & shows | Watch2Night",
+        "top_h1": "{svc} Top 10 this week {cin}",
+        "top_desc": "What's in the {svc} Top 10 right now {cin}: the official most-watched movies and shows, updated {date}. See today's chart and pick something for tonight.",
+        "top_intro": "The official Top 10 chart published by {svc} {cin} — what everyone is watching right now. List from {date}; we refresh it every week.",
+        "new_title": "New on {svc} this week {cin} – new movies & series | Watch2Night",
+        "new_h1": "New on {svc} this week {cin}",
+        "new_desc": "Every new movie and series on {svc} this week {cin} (as of {date}). See what's new to watch tonight.",
+        "new_intro": "Titles that just arrived in the {svc} catalog {cin} this week. As of {date} — refreshed every week.",
+        "alias": "Also known as {alias}.",
+        "free_title": "Free movies to watch tonight {cin}, legally | Watch2Night",
+        "free_h1": "Free movies & shows to watch tonight {cin}",
+        "free_desc": "Watch tonight for free and legally {cin}: popular movies and shows on {svcs}. No subscription needed. Updated {date}.",
+        "free_intro": "Everything below is free and legal to stream {cin}: these services show ads instead of charging a subscription. Most popular titles as of {date}, refreshed every week.",
+        "free_note": "Free with ads on {svc} — no subscription.",
+        "free_link": "Free tonight",
+        "cta_free": "Swipe through free picks in Watch2Night",
         "movies": "Movies", "series": "Shows",
         "cta_top": "Swipe through the {svc} Top 10 in Watch2Night",
         "cta_new": "Find something for tonight in Watch2Night",
@@ -216,6 +240,7 @@ a{color:var(--teal)}
 .brand{font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);text-decoration:none}
 h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.1;margin-bottom:.6rem}
 h2{font-size:1.25rem;margin:2rem 0 .8rem;color:var(--teal)}
+h3{font-size:1.05rem;margin:1.2rem 0 .6rem;color:var(--ink)}
 .intro{color:#cfd3e0;margin-bottom:1.2rem}
 .insight{color:#d7dae5;background:rgba(52,217,192,.07);border-left:3px solid var(--teal);padding:.6rem .8rem;border-radius:0 10px 10px 0;margin:-.2rem 0 .9rem;font-size:.92rem}
 .updated{color:var(--muted);font-size:.8rem;margin-bottom:1.2rem}
@@ -482,6 +507,11 @@ def item_list_ld(name, items, is_series):
     }
 
 
+def alias_text(sid, lang):
+    a = ALIASES.get(lang, {}).get(sid)
+    return (" " + e(TXT[lang]["alias"].format(alias=a))) if a else ""
+
+
 def write(path_parts, content):
     path = ROOT.joinpath(*path_parts, "index.html")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -498,6 +528,8 @@ def nav_links(region, services, lang, current_id=None):
         for s in services if s["id"] != current_id)
     other = "".join(
         f'<a href="/{COUNTRIES[r]["slug"]}/">{e(COUNTRY_NAME[r][lang])}</a>' for r in COUNTRIES if r != region)
+    if region in FREE_SERVICES and "free_link" in t:
+        svc_links += f'<a href="/{c["slug"]}/{FREE_SLUG}/">{e(t["free_link"])}</a>'
     return (f'<h2>{e(t["other_services"].format(cin=cin))}</h2><div class="links">{svc_links}</div>'
             f'<h2>{e(t["other_countries"])}</h2><div class="links">{other}</div>')
 
@@ -515,6 +547,11 @@ def build_country(region, today, cache, history):
         return []
     services = [{"id": p["id"], "label": p.get("label") or p["id"], "has_top10": bool(p.get("has_top10"))}
                 for p in plats["platforms"]][:MAX_SERVICES_PER_COUNTRY]
+    everything = {p["id"]: p for p in (plats.get("platforms") or []) + (plats.get("more_platforms") or [])}
+    for sid in PRIORITY_SERVICES.get(region, []):
+        if sid in everything and sid not in {x["id"] for x in services}:
+            p = everything[sid]
+            services.append({"id": sid, "label": p.get("label") or sid, "has_top10": bool(p.get("has_top10"))})
     written = []
 
     for s in services:
@@ -528,7 +565,7 @@ def build_country(region, today, cache, history):
             if lists["movie"] or lists["tv_series"]:
                 h1 = t["top_h1"].format(svc=svc, cin=cin)
                 body = [f"<h1>{e(h1)}</h1>",
-                        f'<p class="intro">{e(t["top_intro"].format(svc=svc, cin=cin, date=date))}</p>',
+                        f'<p class="intro">{e(t["top_intro"].format(svc=svc, cin=cin, date=date))}{alias_text(s["id"], lang)}</p>',
                         f'<a class="cta" href="/?top10={e(s["id"])}&amp;type=movie">{e(t["cta_top"].format(svc=svc))}</a>',
                         f'<p class="cta-note">{e(t["cta_note"])}</p>']
                 ld = []
@@ -568,7 +605,7 @@ def build_country(region, today, cache, history):
         if lists["movie"] or lists["tv_series"]:
             h1 = t["new_h1"].format(svc=svc, cin=cin)
             body = [f"<h1>{e(h1)}</h1>",
-                    f'<p class="intro">{e(t["new_intro"].format(svc=svc, cin=cin, date=date))}</p>',
+                    f'<p class="intro">{e(t["new_intro"].format(svc=svc, cin=cin, date=date))}{alias_text(s["id"], lang)}</p>',
                     f'<a class="cta" href="/?platform={e(s["id"])}&amp;type=movie">{e(t["cta_new"])}</a>',
                     f'<p class="cta-note">{e(t["cta_note"])}</p>']
             ld = []
@@ -600,8 +637,15 @@ def build_country(region, today, cache, history):
         else:
             print(f"  - {region}/{s['id']} new: nothing — kept previous page if any")
 
+    # Free, legal services tonight
+    free_written = build_free(region, today, cache, plats, services)
+    written += free_written
+
     # Hub page for the country (links to whatever pages exist on disk)
     rows = []
+    if (ROOT / c["slug"] / FREE_SLUG / "index.html").exists() and "free_link" in t:
+        rows.append(f'<div class="svc"><strong>{e(t["free_h1"].format(cin=cin))}</strong><div class="links">'
+                    f'<a href="/{c["slug"]}/{FREE_SLUG}/">{e(t["free_link"])}</a></div></div>')
     for s in services:
         links = []
         if (ROOT / c["slug"] / s["id"] / "top-10" / "index.html").exists():
@@ -624,8 +668,93 @@ def build_country(region, today, cache, history):
     return written
 
 
+def build_free(region, today, cache, plats, services):
+    """Popular titles on free, ad-supported services (legal alternatives)."""
+    if region not in FREE_SERVICES:
+        return []
+    c = COUNTRIES[region]
+    lang = c["lang"]
+    t = TXT[lang]
+    if "free_title" not in t:
+        return []
+    cin = COUNTRY_IN[lang][region]
+    date = fmt_date(today, lang)
+    known = {p["id"]: (p.get("label") or p["id"]) for p in (plats.get("platforms") or []) + (plats.get("more_platforms") or [])}
+    free = [(sid, known[sid]) for sid in FREE_SERVICES[region] if sid in known]
+    if not free:
+        print(f"  - {region} free: none of {FREE_SERVICES[region]} offered — skipped")
+        return []
+    sections, ld = [], []
+    for sid, label in free:
+        block = []
+        for ctype, tlabel in (("movie", t["movies"]), ("tv_series", t["series"])):
+            d = get_json("/api/discover", {"platforms": sid, "region": region, "limit": FREE_ITEMS, "page": 1,
+                                           "content_type": ctype, "order_by": "popularity_1year", "language": lang})
+            items = ((d or {}).get("results") or [])[:FREE_ITEMS]
+            if not items:
+                continue
+            block.append(f"<h3>{e(tlabel)}</h3><ul class=\"titles\">")
+            block += [title_li(it, lang, cache) for it in items]
+            block.append("</ul>")
+            ld.append(item_list_ld(f"{label} – {tlabel}", items, ctype == "tv_series"))
+        if block:
+            sections.append(f'<h2>{e(label)}</h2><p class="insight">{e(t["free_note"].format(svc=label))}</p>'
+                            + "".join(block)
+                            + f'<div class="links"><a href="/?platform={e(sid)}&amp;type=movie">{e(t["cta_free"])}</a></div>')
+    if not sections:
+        print(f"  - {region} free: no titles — kept previous page if any")
+        return []
+    names = ", ".join(lbl for _, lbl in free)
+    first_sid = free[0][0]
+    app_link = f"/?platform={first_sid}&type=movie"
+    body = [f'<h1>{e(t["free_h1"].format(cin=cin))}</h1>',
+            f'<p class="intro">{e(t["free_intro"].format(cin=cin, date=date))}</p>',
+            f'<a class="cta" href="{e(app_link)}">{e(t["cta_free"])}</a><p class="cta-note">{e(t["cta_note"])}</p>',
+            sections[0], about_box(lang, app_link)] + sections[1:]
+    body.append(nav_links(region, services, lang))
+    url = f'{SITE}/{c["slug"]}/{FREE_SLUG}/'
+    path = write([c["slug"], FREE_SLUG], page_html(
+        lang, t["free_title"].format(cin=cin), t["free_desc"].format(cin=cin, svcs=names, date=date),
+        url, "\n".join(body), ld, app_link=app_link))
+    print(f"  ✓ {path}")
+    return [path]
+
+
+TRENDING_SLUG = "trending-vs-popular"
+
+
+def write_trending_page():
+    """Evergreen English explainer — people search 'trending vs popular'."""
+    t = TXT["en"]
+    body = """<h1>Trending vs popular: what's the difference?</h1>
+<p class="intro">On streaming services and in apps like Watch2Night, "trending" and "popular" sound alike but answer different questions.</p>
+<h2>Trending</h2>
+<p class="ov">Trending means momentum: titles that are getting a lot more attention right now than they usually do. A new season, a surprise hit or a film everyone is talking about this week will trend, even if few people watched it last month. Trending lists change quickly, often daily.</p>
+<h2>Popular</h2>
+<p class="ov">Popular means overall size: titles that many people watch or look up over a longer period. A long-running series or a classic film can stay popular for years without ever trending. Popular lists change slowly.</p>
+<h2>Top 10 charts</h2>
+<p class="ov">A service's official Top 10 is a third thing: its own ranking of what was watched most in a country over a set period, usually a week or a day. It mixes both: new hits that are trending and big titles that are simply popular.</p>
+<h2>Which one should you use?</h2>
+<ul class="ov" style="margin-left:1.2rem">
+<li>Want what everyone is talking about this week? Look at trending or a Top 10.</li>
+<li>Want something safe that many people liked? Pick from popular titles.</li>
+<li>Can't decide between them? Swipe through both in Watch2Night and keep what looks good.</li>
+</ul>
+<div class="links"><a href="/us/">Top 10 charts in the US</a><a href="/gb/">Top 10 charts in the UK</a><a href="/pl/">Top 10 w Polsce</a></div>
+""" + about_box("en", "/")
+    url = f"{SITE}/{TRENDING_SLUG}/"
+    path = write([TRENDING_SLUG], page_html(
+        "en", "Trending vs popular: what's the difference? | Watch2Night",
+        "Trending vs popular on streaming services explained: trending is what's rising right now, popular is what many people watch over time, and Top 10 charts mix both.",
+        url, body, None, app_link="/"))
+    print(f"  ✓ {path}")
+    return path
+
+
 def write_sitemap(today):
     urls = [("/", "daily"), ("/about.html", "monthly"), ("/legal.html", "monthly")]
+    if (ROOT / TRENDING_SLUG / "index.html").exists():
+        urls.append((f"/{TRENDING_SLUG}/", "monthly"))
     for region, c in COUNTRIES.items():
         base = ROOT / c["slug"]
         if not base.exists():
@@ -660,6 +789,7 @@ def main():
     if not written:
         print("No pages could be built — nothing else written.", file=sys.stderr)
         sys.exit(1)
+    written.append(write_trending_page())
     write_sitemap(today)
     print(f"Done: {len(written)} pages, {_translations_done[0]} new translations.")
 
