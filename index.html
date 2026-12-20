@@ -2204,7 +2204,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.15</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.16</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -5896,10 +5896,20 @@ const TRANSLATIONS = {
       refreshAds();
     }
   }
+  // v5.16: after leaving the swipe screen the banner waits 1.5 s before it
+  // comes back, so it never appears under a thumb that is still tapping.
+  let adsResumeTimer = null;
+  const ADS_RESUME_DELAY_MS = 1500;
   document.addEventListener('w2n-screen', (ev) => {
     const id = ev && ev.detail && ev.detail.id;
+    if (adsResumeTimer) { clearTimeout(adsResumeTimer); adsResumeTimer = null; }
     if (id === 'screen-deck') pauseAdsForDeck();
-    else if (adsPluginReadyForScreens()) resumeAdsAfterDeck();
+    else if (adsPluginReadyForScreens()) {
+      adsResumeTimer = setTimeout(() => {
+        adsResumeTimer = null;
+        if (!deckActive()) resumeAdsAfterDeck();
+      }, ADS_RESUME_DELAY_MS);
+    }
   });
   function adsPluginReadyForScreens(){ return !!adsPlugin() && adsReadyPromise !== null; }
   document.addEventListener('w2n-tour-end', () => { setTimeout(refreshAds, 300); });
