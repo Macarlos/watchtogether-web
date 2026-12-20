@@ -662,10 +662,12 @@
      footer (version, Legal, "Ad privacy settings") can always be scrolled into view. */
   html.has-ad-banner body{ padding-bottom:calc(var(--adh,0px) + 84px + env(safe-area-inset-bottom, 0px)); }
   #adfreeBalloon{
+    /* v5.15: at the TOP of the screen, far from the banner, so a tap meant
+       for the balloon (or its ✕) can never land on the ad. */
     position:fixed; left:50%; transform:translateX(-50%);
-    bottom:calc(var(--adh,0px) + 16px + env(safe-area-inset-bottom, 0px));
+    top:calc(14px + env(safe-area-inset-top, 0px));
     z-index:70; display:none; align-items:center; gap:.6rem;
-    width:max-content; max-width:calc(100vw - 24px); padding:.55rem .45rem .55rem .95rem;
+    width:max-content; max-width:calc(100vw - 132px); padding:.55rem .45rem .55rem .95rem;
     border-radius:999px; border:1px solid var(--amber);
     background:rgba(18,22,40,.97); color:#f5f0e8;
     font-family:var(--font-body, system-ui, sans-serif); font-size:.82rem; font-weight:600; line-height:1.25;
@@ -673,6 +675,7 @@
   }
   #adfreeBalloon.show{ display:flex; }
   #adfreeBalloon::after{
+    display:none;
     content:""; position:absolute; left:50%; bottom:-6px; width:12px; height:12px;
     background:rgba(18,22,40,.97); border-right:1px solid var(--amber); border-bottom:1px solid var(--amber);
     transform:translateX(-50%) rotate(45deg);
@@ -2201,7 +2204,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.14</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.15</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -4370,6 +4373,7 @@ const TRANSLATIONS = {
 
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
+    try { document.dispatchEvent(new CustomEvent('w2n-screen', { detail: { id } })); } catch(e) {}
     window.scrollTo({top:0, behavior:'smooth'});
     // Hidden only on the very first screen — nothing to "restart" from there yet.
     document.getElementById('btnNewSearchPersistent').style.display = id === 'screen-content-type' ? 'none' : 'flex';
@@ -5662,6 +5666,11 @@ const TRANSLATIONS = {
   let adsShown = false;
   let adsExpiryTimer = null;
   let adsRetries = 0, adsRetryTimer = null;
+  let adsLastHeight = 0, adsPausedForDeck = false;
+  // v5.15: no banner while swiping. Fast thumbs on the swipe buttons are
+  // where accidental ad taps happen, and Google counts those as invalid
+  // traffic. The banner is only hidden (not reloaded) and comes back as is.
+  function deckActive(){ const d = document.getElementById('screen-deck'); return !!(d && d.classList.contains('active')); }
 
   function adsPlugin(){
     try {
@@ -5712,6 +5721,7 @@ const TRANSLATIONS = {
   function setAdsInset(px, fromEvent){
     if (fromEvent) adsInsetFromEvent = true;
     const h = Math.max(0, Math.round(px || 0));
+    if (h > 0) adsLastHeight = h;
     document.documentElement.style.setProperty('--adh', h + 'px');
     document.documentElement.classList.toggle('has-ad-banner', h > 0);
   }
@@ -5771,7 +5781,7 @@ const TRANSLATIONS = {
   function tourIsOpen(){ return document.documentElement.classList.contains('tour-on'); }
 
   async function showAds(){
-    if (adsShown || isAdFree() || tourIsOpen()) return;
+    if (adsShown || isAdFree() || tourIsOpen() || deckActive()) return;
     const AdMob = adsPlugin();
     if (!AdMob) return;
     if (!adUnit('banner') || !adUnit('reward')) return;
@@ -5795,6 +5805,7 @@ const TRANSLATIONS = {
       return;
     }
     if (tourIsOpen()) { hideAds(); return; }   // the tour started while the banner was loading
+    if (deckActive()) { pauseAdsForDeck(); return; }   // swiping started while the banner was loading
     let closed = false;
     try { closed = sessionStorage.getItem('w2n_adfree_balloon_closed') === '1'; } catch(e) {}
     if (!closed) ensureBalloon().classList.add('show');
@@ -5806,6 +5817,7 @@ const TRANSLATIONS = {
     if (b) b.classList.remove('show');
     if (adsShown && AdMob) { try { await AdMob.removeBanner(); } catch(e) {} }
     adsShown = false;
+    adsPausedForDeck = false;
     setAdsInset(0);
   }
 
@@ -5862,6 +5874,34 @@ const TRANSLATIONS = {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAds(); });
   // The first-run tour must not be covered by the native banner.
   document.addEventListener('w2n-tour-start', () => { hideAds(); });
+  async function pauseAdsForDeck(){
+    const AdMob = adsPlugin();
+    const b = document.getElementById('adfreeBalloon');
+    if (b) b.classList.remove('show');
+    if (adsShown && AdMob && !adsPausedForDeck) {
+      try { await AdMob.hideBanner(); adsPausedForDeck = true; } catch(e) { await hideAds(); }
+    }
+    setAdsInset(0);
+  }
+  async function resumeAdsAfterDeck(){
+    const AdMob = adsPlugin();
+    if (adsPausedForDeck && adsShown && AdMob && !isAdFree() && !tourIsOpen()) {
+      adsPausedForDeck = false;
+      try { await AdMob.resumeBanner(); setAdsInset(adsLastHeight || 60); } catch(e) { adsShown = false; refreshAds(); return; }
+      let closed = false;
+      try { closed = sessionStorage.getItem('w2n_adfree_balloon_closed') === '1'; } catch(e) {}
+      if (!closed) ensureBalloon().classList.add('show');
+    } else {
+      adsPausedForDeck = false;
+      refreshAds();
+    }
+  }
+  document.addEventListener('w2n-screen', (ev) => {
+    const id = ev && ev.detail && ev.detail.id;
+    if (id === 'screen-deck') pauseAdsForDeck();
+    else if (adsPluginReadyForScreens()) resumeAdsAfterDeck();
+  });
+  function adsPluginReadyForScreens(){ return !!adsPlugin() && adsReadyPromise !== null; }
   document.addEventListener('w2n-tour-end', () => { setTimeout(refreshAds, 300); });
   // Start a moment after the page is up (the plugin asks for a ready UI).
   setTimeout(refreshAds, 2500);
