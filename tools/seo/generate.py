@@ -59,7 +59,9 @@ ALIASES = {
 # backend's main list (people search for them).
 PRIORITY_SERVICES = {"GB": ["itvx", "all4", "channel5"]}
 # Free, legal, ad-supported services for the "free tonight" page.
-FREE_SERVICES = {"US": ["tubi", "plutotv", "plex"], "GB": ["itvx", "all4", "channel5", "plutotv"]}
+FREE_SERVICES = {"US": ["tubi", "plutotv", "plex"], "GB": ["itvx", "all4", "channel5", "plutotv"],
+                 "CA": ["tubi", "plutotv", "cbcgem"], "DE": ["ard", "zdf", "arte", "plutotv", "joyn"],
+                 "FR": ["francetv", "arte", "tfoneplus", "m6plus", "plutotv"]}
 FREE_SLUG = "free-movies-tonight"
 FREE_ITEMS = 8   # per service and type
 
@@ -68,15 +70,31 @@ COUNTRIES = {
     "PL": {"slug": "pl", "lang": "pl", "new_slug": "nowosci", "combo_slug": "top-10-tygodnia"},
     "US": {"slug": "us", "lang": "en", "new_slug": "new", "combo_slug": "top-10-streaming-this-week"},
     "GB": {"slug": "gb", "lang": "en", "new_slug": "new", "combo_slug": "top-10-streaming-this-week"},
+    "CA": {"slug": "ca", "lang": "en", "new_slug": "new", "combo_slug": "top-10-streaming-this-week"},
+    "DE": {"slug": "de", "lang": "de", "new_slug": "neu", "combo_slug": "top-10-der-woche", "free_slug": "kostenlos-heute-abend"},
+    "FR": {"slug": "fr", "lang": "fr", "new_slug": "nouveautes", "combo_slug": "top-10-de-la-semaine", "free_slug": "films-gratuits-ce-soir"},
 }
 COUNTRY_IN = {  # "in <country>" as used in sentences
     "pl": {"PL": "w Polsce"},
-    "en": {"US": "in the US", "GB": "in the UK"},
+    "en": {"US": "in the US", "GB": "in the UK", "CA": "in Canada"},
+    "de": {"DE": "in Deutschland"},
+    "fr": {"FR": "en France"},
 }
-COUNTRY_NAME = {"PL": {"pl": "Polska", "en": "Poland"}, "US": {"pl": "USA", "en": "United States"}, "GB": {"pl": "Wielka Brytania", "en": "United Kingdom"}}
+COUNTRY_NAME = {
+    "PL": {"pl": "Polska", "en": "Poland", "de": "Polen", "fr": "Pologne"},
+    "US": {"pl": "USA", "en": "United States", "de": "USA", "fr": "États-Unis"},
+    "GB": {"pl": "Wielka Brytania", "en": "United Kingdom", "de": "Großbritannien", "fr": "Royaume-Uni"},
+    "CA": {"pl": "Kanada", "en": "Canada", "de": "Kanada", "fr": "Canada"},
+    "DE": {"pl": "Niemcy", "en": "Germany", "de": "Deutschland", "fr": "Allemagne"},
+    "FR": {"pl": "Francja", "en": "France", "de": "Frankreich", "fr": "France"},
+}
 
 MONTHS_PL = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia",
              "września", "października", "listopada", "grudnia"]
+MONTHS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+             "September", "Oktober", "November", "Dezember"]
+MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+             "septembre", "octobre", "novembre", "décembre"]
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
              "September", "October", "November", "December"]
 
@@ -187,10 +205,128 @@ TXT = {
         "combo_full": "Full Top 10",
         "combo_link": "All services' Top 10",
     },
+    "de": {
+        "top_title": "{svc} Top 10 der Woche {cin} – Filme & Serien heute | Watch2Night",
+        "top_h1": "{svc} Top 10 der Woche {cin}",
+        "top_desc": "Die offiziellen Top 10 Filme und Serien bei {svc} {cin}, Stand {date}. Sieh nach, was gerade alle schauen, und finde etwas für heute Abend.",
+        "top_intro": "Die offiziellen Top 10, veröffentlicht von {svc} {cin} – das, was gerade alle schauen. Liste vom {date}; wir aktualisieren sie jede Woche.",
+        "new_title": "Neu bei {svc} diese Woche {cin} – neue Filme & Serien | Watch2Night",
+        "new_h1": "Neu bei {svc} diese Woche {cin}",
+        "new_desc": "Alle neuen Filme und Serien bei {svc} diese Woche {cin} (Stand {date}). Was gibt es heute Abend Neues zu sehen?",
+        "new_intro": "Titel, die diese Woche neu im Katalog von {svc} {cin} sind. Stand {date} — jede Woche aktualisiert.",
+        "movies": "Filme", "series": "Serien",
+        "cta_top": "Die {svc} Top 10 in Watch2Night durchswipen",
+        "cta_new": "Etwas für heute Abend in Watch2Night finden",
+        "cta_note": "Watch2Night: Vorschläge durchswipen und in einer Minute wissen, was du schaust.",
+        "other_services": "Weitere Dienste {cin}",
+        "other_countries": "Andere Länder",
+        "top_link": "Top 10", "new_link": "Neu",
+        "hub_title": "Was heute Abend schauen? Top 10 und Neuheiten {cin} | Watch2Night",
+        "hub_h1": "Was heute Abend schauen {cin}?",
+        "hub_desc": "Offizielle Top 10 und Neuheiten der Streamingdienste {cin}: Netflix, Prime Video, Disney+, RTL+ und mehr. Jede Woche aktualisiert.",
+        "hub_intro": "Wähle einen Dienst, um seine offiziellen Top 10 oder die neuesten Titel im Katalog zu sehen. Stand {date}.",
+        "updated": "Aktualisiert: {date}",
+        "rating": "Bewertung",
+        "home": "Startseite", "legal": "Rechtliches & Datenschutz",
+        "series_years": "Serie",
+        "hdr_cta": "Watch2Night öffnen",
+        "sticky_text": "Keine Idee, was du schauen sollst?",
+        "sticky_btn": "Vorschläge swipen →",
+        "about_title": "Was ist Watch2Night?",
+        "about_steps": ["Wähle deine Streamingdienste und eine Stimmung.",
+                        "Swipe durch die Vorschläge und behalte, was dir gefällt.",
+                        "In einer Minute steht deine Liste für heute Abend — kostenlos, ohne Anmeldung."],
+        "about_btn": "Jetzt ausprobieren",
+        "play": "Android-App holen",
+        "alias": "Auch bekannt als {alias}.",
+        "free_title": "Kostenlos streamen heute Abend {cin} – legal | Watch2Night",
+        "free_h1": "Kostenlose Filme & Serien für heute Abend {cin}",
+        "free_desc": "Heute Abend kostenlos und legal streamen {cin}: beliebte Filme und Serien bei {svcs}. Ohne Abo. Stand {date}.",
+        "free_intro": "Alles hier ist {cin} kostenlos und legal: Mediatheken der Sender und werbefinanzierte Dienste, ohne Abo. Beliebteste Titel, Stand {date}, jede Woche aktualisiert.",
+        "free_note": "Kostenlos bei {svc} — ohne Abo.",
+        "free_link": "Kostenlos heute",
+        "cta_free": "Kostenlose Vorschläge in Watch2Night swipen",
+        "top_h2_movie": "Top 10 Filme bei {svc} diese Woche",
+        "top_h2_tv_series": "Top 10 Serien bei {svc} diese Woche",
+        "mv_new": "NEU", "mv_same": "unverändert",
+        "mv_up": "{n} Plätze hoch", "mv_down": "{n} Plätze runter",
+        "mv_weeks": "{n}. Woche in den Top 10",
+        "combo_title": "Top 10 der Woche bei allen Streamingdiensten {cin} – Netflix, Prime Video & mehr | Watch2Night",
+        "combo_h1": "Was ist diese Woche bei jedem Streamingdienst ganz oben {cin}?",
+        "combo_desc": "Die Plätze 1 bis 3 der offiziellen Top 10 aller Streamingdienste {cin} nebeneinander: {svcs}. Stand {date}.",
+        "combo_intro": "Die ersten drei der offiziellen Top 10 jedes Streamingdienstes {cin}, nebeneinander. Stand {date}, jede Woche aktualisiert.",
+        "combo_movies": "Top-Filme bei jedem Dienst diese Woche",
+        "combo_series": "Top-Serien bei jedem Dienst diese Woche",
+        "combo_multi": "In den Top 10 mehrerer Dienste",
+        "combo_multi_note": "Diese Woche in den Top 10 bei {svcs}.",
+        "combo_full": "Alle Top 10",
+        "combo_link": "Top 10 aller Dienste",
+    },
+    "fr": {
+        "top_title": "Top 10 {svc} de la semaine {cin} – films & séries du moment | Watch2Night",
+        "top_h1": "Top 10 {svc} de la semaine {cin}",
+        "top_desc": "Le Top 10 officiel des films et séries sur {svc} {cin}, mis à jour le {date}. Découvrez ce que tout le monde regarde et trouvez quoi voir ce soir.",
+        "top_intro": "Le classement Top 10 officiel publié par {svc} {cin} — ce que tout le monde regarde en ce moment. Liste du {date} ; mise à jour chaque semaine.",
+        "new_title": "Nouveautés {svc} cette semaine {cin} – nouveaux films & séries | Watch2Night",
+        "new_h1": "Nouveautés {svc} cette semaine {cin}",
+        "new_desc": "Tous les nouveaux films et séries sur {svc} cette semaine {cin} (au {date}). Quoi de neuf à regarder ce soir ?",
+        "new_intro": "Les titres arrivés cette semaine dans le catalogue {svc} {cin}. Au {date} — mis à jour chaque semaine.",
+        "movies": "Films", "series": "Séries",
+        "cta_top": "Parcourir le Top 10 {svc} dans Watch2Night",
+        "cta_new": "Trouver quoi regarder ce soir avec Watch2Night",
+        "cta_note": "Watch2Night : faites défiler les suggestions et sachez quoi regarder en une minute.",
+        "other_services": "Autres services {cin}",
+        "other_countries": "Autres pays",
+        "top_link": "Top 10", "new_link": "Nouveautés",
+        "hub_title": "Que regarder ce soir ? Top 10 et nouveautés {cin} | Watch2Night",
+        "hub_h1": "Que regarder ce soir {cin} ?",
+        "hub_desc": "Top 10 officiels et nouveautés des services de streaming {cin} : Netflix, Prime Video, Disney+, Canal+ et plus. Mis à jour chaque semaine.",
+        "hub_intro": "Choisissez un service pour voir son Top 10 officiel ou ses dernières nouveautés. Au {date}.",
+        "updated": "Mis à jour : {date}",
+        "rating": "Note",
+        "home": "Accueil", "legal": "Mentions légales & confidentialité",
+        "series_years": "série",
+        "hdr_cta": "Ouvrir Watch2Night",
+        "sticky_text": "Vous ne savez pas quoi choisir ?",
+        "sticky_btn": "Faire défiler les idées →",
+        "about_title": "Qu'est-ce que Watch2Night ?",
+        "about_steps": ["Choisissez vos services de streaming et une ambiance.",
+                        "Faites défiler les suggestions et gardez celles qui vous plaisent.",
+                        "En une minute, votre sélection pour ce soir — gratuit, sans inscription."],
+        "about_btn": "Essayer maintenant",
+        "play": "Télécharger l'app Android",
+        "alias": "Aussi appelé {alias}.",
+        "free_title": "Films gratuits à regarder ce soir {cin}, en toute légalité | Watch2Night",
+        "free_h1": "Films & séries gratuits à regarder ce soir {cin}",
+        "free_desc": "Regarder gratuitement et légalement ce soir {cin} : films et séries populaires sur {svcs}. Sans abonnement. Mis à jour le {date}.",
+        "free_intro": "Tout ce qui suit est gratuit et légal {cin} : plateformes des chaînes et services financés par la publicité, sans abonnement. Titres les plus populaires au {date}, mis à jour chaque semaine.",
+        "free_note": "Gratuit sur {svc} — sans abonnement.",
+        "free_link": "Gratuit ce soir",
+        "cta_free": "Parcourir les idées gratuites dans Watch2Night",
+        "top_h2_movie": "Top 10 des films sur {svc} cette semaine",
+        "top_h2_tv_series": "Top 10 des séries sur {svc} cette semaine",
+        "mv_new": "NOUVEAU", "mv_same": "stable",
+        "mv_up": "gagne {n} places", "mv_down": "perd {n} places",
+        "mv_weeks": "{n}e semaine dans le Top 10",
+        "combo_title": "Top 10 streaming de la semaine {cin} – Netflix, Prime Video & plus | Watch2Night",
+        "combo_h1": "Qu'est-ce qui est en tête sur chaque service cette semaine {cin} ?",
+        "combo_desc": "Les places 1 à 3 de chaque Top 10 officiel de streaming {cin}, côte à côte : {svcs}. Mis à jour le {date}.",
+        "combo_intro": "Le podium du Top 10 officiel de chaque service de streaming {cin}, côte à côte. Au {date}, mis à jour chaque semaine.",
+        "combo_movies": "Les films en tête sur chaque service cette semaine",
+        "combo_series": "Les séries en tête sur chaque service cette semaine",
+        "combo_multi": "Dans le Top 10 de plusieurs services",
+        "combo_multi_note": "Cette semaine dans le Top 10 de {svcs}.",
+        "combo_full": "Top 10 complet",
+        "combo_link": "Top 10 de tous les services",
+    },
 }
 
 
 def fmt_date(d, lang):
+    if lang == "de":
+        return f"{d.day}. {MONTHS_DE[d.month - 1]} {d.year}"
+    if lang == "fr":
+        return f"{'1er' if d.day == 1 else d.day} {MONTHS_FR[d.month - 1]} {d.year}"
     if lang == "pl":
         return f"{d.day} {MONTHS_PL[d.month - 1]} {d.year}"
     return f"{MONTHS_EN[d.month - 1]} {d.day}, {d.year}"
@@ -393,8 +529,24 @@ GENRES_PL = {
 }
 
 
+GENRES_DE = {
+    "Action": "Action", "Adventure": "Abenteuer", "Animation": "Animation", "Comedy": "Komödie",
+    "Crime": "Krimi", "Documentary": "Dokumentation", "Drama": "Drama", "Family": "Familie",
+    "Fantasy": "Fantasy", "History": "Historie", "Horror": "Horror", "Music": "Musik",
+    "Mystery": "Mystery", "Romance": "Liebesfilm", "Science Fiction": "Science-Fiction", "Thriller": "Thriller",
+    "War": "Krieg", "Western": "Western", "Reality": "Reality-TV", "Biography": "Biografie",
+}
+GENRES_FR = {
+    "Action": "Action", "Adventure": "Aventure", "Animation": "Animation", "Comedy": "Comédie",
+    "Crime": "Policier", "Documentary": "Documentaire", "Drama": "Drame", "Family": "Familial",
+    "Fantasy": "Fantastique", "History": "Histoire", "Horror": "Horreur", "Music": "Musique",
+    "Mystery": "Mystère", "Romance": "Romance", "Science Fiction": "Science-fiction", "Thriller": "Thriller",
+    "War": "Guerre", "Western": "Western", "Reality": "Téléréalité", "Biography": "Biographie",
+}
+
+
 def g_name(g, lang):
-    return GENRES_PL.get(g, g) if lang == "pl" else g
+    return {"pl": GENRES_PL, "de": GENRES_DE, "fr": GENRES_FR}.get(lang, {}).get(g, g)
 
 
 INS = {
@@ -410,6 +562,32 @@ INS = {
         "new_words": ("tytuł", "tytuły", "tytułów"),
         "new_genre": ", najczęściej z gatunku {g}",
         "new_recent": " {k} z nich to premiery z {y} roku lub nowsze.",
+    },
+    "de": {
+        "top_new": "Auf Platz 1: {t}{y} — neu an der Spitze diese Woche.",
+        "top_stay": "Auf Platz 1: {t}{y} — {n}. Woche in Folge an der Spitze.",
+        "top_first": "Auf Platz 1: {t}{y}.",
+        "changed": "{n} der {total} Einträge sind neu im Vergleich zur Vorwoche.",
+        "changed_none": "Dieselben Titel wie letzte Woche, nur die Reihenfolge hat sich geändert.",
+        "genre": "Häufigstes Genre: {g} ({n} von {total}).",
+        "span": "Die neueste Veröffentlichung ist {t} ({y}), der älteste Titel auf der Liste {t2} ({y2}).",
+        "new_count": "Diese Liste hat {n} {word}{genre}.",
+        "new_words": ("Titel", "Titel", "Titel"),
+        "new_genre": ", am häufigsten {g}",
+        "new_recent": " {k} davon erschienen {y} oder später.",
+    },
+    "fr": {
+        "top_new": "En tête : {t}{y} — nouveau numéro 1 cette semaine.",
+        "top_stay": "En tête : {t}{y} — {n}e semaine consécutive à la première place.",
+        "top_first": "En tête : {t}{y}.",
+        "changed": "{n} des {total} titres sont nouveaux par rapport à la semaine dernière.",
+        "changed_none": "Les mêmes titres que la semaine dernière, seul l'ordre a changé.",
+        "genre": "Genre le plus fréquent : {g} ({n} sur {total}).",
+        "span": "La sortie la plus récente est {t} ({y}) ; le titre le plus ancien de la liste est {t2} ({y2}).",
+        "new_count": "Cette liste compte {n} {word}{genre}.",
+        "new_words": ("titre", "titres", "titres"),
+        "new_genre": ", le plus souvent {g}",
+        "new_recent": " {k} d'entre eux sont sortis en {y} ou après.",
     },
     "en": {
         "top_new": "At No. 1: {t}{y} — new at the top this week.",
@@ -615,7 +793,7 @@ def nav_links(region, services, lang, current_id=None):
         f'<a href="/{COUNTRIES[r]["slug"]}/">{e(COUNTRY_NAME[r][lang])}</a>' for r in COUNTRIES if r != region)
     svc_links += f'<a href="/{c["slug"]}/{c["combo_slug"]}/">{e(t["combo_link"])}</a>'
     if region in FREE_SERVICES and "free_link" in t:
-        svc_links += f'<a href="/{c["slug"]}/{FREE_SLUG}/">{e(t["free_link"])}</a>'
+        svc_links += f'<a href="/{c["slug"]}/{c.get("free_slug", FREE_SLUG)}/">{e(t["free_link"])}</a>'
     return (f'<h2>{e(t["other_services"].format(cin=cin))}</h2><div class="links">{svc_links}</div>'
             f'<h2>{e(t["other_countries"])}</h2><div class="links">{other}</div>')
 
@@ -738,9 +916,9 @@ def build_country(region, today, cache, history):
     if (ROOT / c["slug"] / c["combo_slug"] / "index.html").exists():
         rows.append(f'<div class="svc"><strong>{e(t["combo_h1"].format(cin=cin))}</strong><div class="links">'
                     f'<a href="/{c["slug"]}/{c["combo_slug"]}/">{e(t["combo_link"])}</a></div></div>')
-    if (ROOT / c["slug"] / FREE_SLUG / "index.html").exists() and "free_link" in t:
+    if (ROOT / c["slug"] / c.get("free_slug", FREE_SLUG) / "index.html").exists() and "free_link" in t:
         rows.append(f'<div class="svc"><strong>{e(t["free_h1"].format(cin=cin))}</strong><div class="links">'
-                    f'<a href="/{c["slug"]}/{FREE_SLUG}/">{e(t["free_link"])}</a></div></div>')
+                    f'<a href="/{c["slug"]}/{c.get("free_slug", FREE_SLUG)}/">{e(t["free_link"])}</a></div></div>')
     for s in services:
         links = []
         if (ROOT / c["slug"] / s["id"] / "top-10" / "index.html").exists():
@@ -868,8 +1046,8 @@ def build_free(region, today, cache, plats, services):
             f'<a class="cta" href="{e(app_link)}">{e(t["cta_free"])}</a><p class="cta-note">{e(t["cta_note"])}</p>',
             sections[0], about_box(lang, app_link)] + sections[1:]
     body.append(nav_links(region, services, lang))
-    url = f'{SITE}/{c["slug"]}/{FREE_SLUG}/'
-    path = write([c["slug"], FREE_SLUG], page_html(
+    url = f'{SITE}/{c["slug"]}/{c.get("free_slug", FREE_SLUG)}/'
+    path = write([c["slug"], c.get("free_slug", FREE_SLUG)], page_html(
         lang, t["free_title"].format(cin=cin), t["free_desc"].format(cin=cin, svcs=names, date=date),
         url, "\n".join(body), ld, app_link=app_link))
     print(f"  ✓ {path}")
