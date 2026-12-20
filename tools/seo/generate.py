@@ -11,6 +11,10 @@ app uses, by calling the PUBLIC Watch2Night backend (no API keys needed here):
   /us/..., /gb/...           same in English (".../new/")
   /us/free-movies-tonight/   free, legal services (Tubi, Pluto TV...) — also /gb/
   /trending-vs-popular/      short evergreen explainer (English)
+  /us/top-10-streaming-this-week/   No. 1–3 of every service side by side
+                             (/gb/ the same, /pl/top-10-tygodnia/ in Polish)
+Top 10 pages show each title's movement since last week (NEW, ↑2, ↓1) and how
+many weeks in a row it has been in the chart (kept in top10_history.json).
   /sitemap.xml, /robots.txt
 
 Run from the root of the website repo:   python tools/seo/generate.py
@@ -61,9 +65,9 @@ FREE_ITEMS = 8   # per service and type
 
 # ── Countries in the pilot ─────────────────────────────────────────────────
 COUNTRIES = {
-    "PL": {"slug": "pl", "lang": "pl", "new_slug": "nowosci"},
-    "US": {"slug": "us", "lang": "en", "new_slug": "new"},
-    "GB": {"slug": "gb", "lang": "en", "new_slug": "new"},
+    "PL": {"slug": "pl", "lang": "pl", "new_slug": "nowosci", "combo_slug": "top-10-tygodnia"},
+    "US": {"slug": "us", "lang": "en", "new_slug": "new", "combo_slug": "top-10-streaming-this-week"},
+    "GB": {"slug": "gb", "lang": "en", "new_slug": "new", "combo_slug": "top-10-streaming-this-week"},
 }
 COUNTRY_IN = {  # "in <country>" as used in sentences
     "pl": {"PL": "w Polsce"},
@@ -110,6 +114,21 @@ TXT = {
                         "W minutę masz listę na dziś wieczór — za darmo, bez rejestracji."],
         "about_btn": "Wypróbuj teraz",
         "play": "Pobierz aplikację na Androida",
+        "top_h2_movie": "Top 10 filmów na {svc} w tym tygodniu",
+        "top_h2_tv_series": "Top 10 seriali na {svc} w tym tygodniu",
+        "mv_new": "NOWOŚĆ", "mv_same": "bez zmian",
+        "mv_up": "w górę o {n}", "mv_down": "w dół o {n}",
+        "mv_weeks": "{n}. tydzień w Top 10",
+        "combo_title": "Top 10 tygodnia we wszystkich serwisach {cin} – Netflix, Prime Video i inne | Watch2Night",
+        "combo_h1": "Co jest na szczycie w każdym serwisie {cin}?",
+        "combo_desc": "Pierwsze miejsca oficjalnych Top 10 wszystkich serwisów {cin} w jednym miejscu: {svcs}. Aktualizacja z {date}.",
+        "combo_intro": "Podium oficjalnych Top 10 każdego serwisu streamingowego {cin}, obok siebie. Stan na {date}, aktualizacja co tydzień.",
+        "combo_movies": "Filmy na podium w tym tygodniu",
+        "combo_series": "Seriale na podium w tym tygodniu",
+        "combo_multi": "W Top 10 więcej niż jednego serwisu",
+        "combo_multi_note": "W tym tygodniu w Top 10 na: {svcs}.",
+        "combo_full": "Pełne Top 10",
+        "combo_link": "Top 10 wszystkich serwisów",
     },
     "en": {
         "top_title": "{svc} Top 10 this week {cin} – today's top movies & shows | Watch2Night",
@@ -152,6 +171,21 @@ TXT = {
                         "Get tonight's shortlist in a minute — free, no sign-up."],
         "about_btn": "Try it now",
         "play": "Get the Android app",
+        "top_h2_movie": "Top 10 movies on {svc} this week",
+        "top_h2_tv_series": "Top 10 shows on {svc} this week",
+        "mv_new": "NEW", "mv_same": "no change",
+        "mv_up": "up {n}", "mv_down": "down {n}",
+        "mv_weeks": "week {n} in the Top 10",
+        "combo_title": "Top 10 streaming this week {cin} – Netflix, Prime Video, Apple TV & more | Watch2Night",
+        "combo_h1": "What's top on every streaming service this week {cin}?",
+        "combo_desc": "The No. 1 to 3 of every official streaming Top 10 {cin} side by side: {svcs}. Updated {date}.",
+        "combo_intro": "The top three of each streaming service's official Top 10 {cin}, side by side. As of {date}, refreshed every week.",
+        "combo_movies": "Top movies on each service this week",
+        "combo_series": "Top shows on each service this week",
+        "combo_multi": "In more than one service's Top 10",
+        "combo_multi_note": "In this week's Top 10 on {svcs}.",
+        "combo_full": "Full Top 10",
+        "combo_link": "All services' Top 10",
     },
 }
 
@@ -241,6 +275,18 @@ a{color:var(--teal)}
 h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.1;margin-bottom:.6rem}
 h2{font-size:1.25rem;margin:2rem 0 .8rem;color:var(--teal)}
 h3{font-size:1.05rem;margin:1.2rem 0 .6rem;color:var(--ink)}
+.mv{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:.08rem .5rem;margin-left:.4rem;vertical-align:middle;white-space:nowrap}
+.mv.new{background:var(--amber);color:#1a1305}
+.mv.up{background:rgba(52,217,192,.15);color:var(--teal)}
+.mv.down{background:rgba(255,120,120,.12);color:#ff9b9b}
+.mv.same{background:#232a40;color:var(--muted)}
+.weeks{color:var(--amber);font-size:.8rem;margin:.1rem 0 .2rem}
+.combo{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.7rem}
+.combo .box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.8rem .9rem}
+.combo .box strong{display:block;margin-bottom:.4rem}
+.combo ol{margin:0 0 .5rem 1.2rem;font-size:.9rem}
+.combo li{margin-bottom:.25rem}
+.combo a{font-size:.85rem}
 .intro{color:#cfd3e0;margin-bottom:1.2rem}
 .insight{color:#d7dae5;background:rgba(52,217,192,.07);border-left:3px solid var(--teal);padding:.6rem .8rem;border-radius:0 10px 10px 0;margin:-.2rem 0 .9rem;font-size:.92rem}
 .updated{color:var(--muted);font-size:.8rem;margin-bottom:1.2rem}
@@ -408,37 +454,65 @@ def load_history():
         return {}
 
 
-def top10_insight(key, items, lang, history, today):
-    """A few sentences that are specific to this week's list (not just the list
-    itself): what is No. 1 and for how long, what changed since last week, the
-    dominant genre, newest vs oldest title. Also updates the history."""
+def _strip_ref(entry):
+    return {k: v for k, v in (entry or {}).items() if k != "ref"}
+
+
+def top10_analyse(key, items, lang, history, today):
+    """Compares this week's list with LAST week's and returns
+    (insight sentences, {id: (badge class, badge text, weeks in a row)}).
+
+    history[key] = this week's list + "ref" = last week's list. A re-run in the
+    same week (under 5 days after the stored list) keeps comparing with last
+    week instead of with itself."""
     t = INS[lang]
+    tt = TXT[lang]
     if not items:
-        return ""
+        return "", {}
     ids = [it.get("watchmode_id") for it in items]
+    cur = history.get(key)
+    ref = None
+    anchor = today            # the date this week's list was first stored
+    if cur and cur.get("ids"):
+        days = (today - datetime.date.fromisoformat(cur["date"])).days
+        if days < 5 and "ref" in cur:      # re-run in the same week
+            ref = cur.get("ref")
+            anchor = datetime.date.fromisoformat(cur["date"])
+        else:                              # a new week (or history from before movement badges)
+            ref = _strip_ref(cur)
     top = items[0]
     ytxt = f" ({top['year']})" if top.get("year") else ""
-    prev = history.get(key)
-    sentences = []
-    if prev and prev.get("ids"):
-        days = (today - datetime.date.fromisoformat(prev["date"])).days
-        if prev.get("top") == ids[0]:
-            weeks = prev.get("weeks", 1) + (1 if days >= 5 else 0)
-            sentences.append(t["top_stay"].format(t=top.get("title"), y=ytxt, n=weeks) if weeks > 1
-                             else t["top_first"].format(t=top.get("title"), y=ytxt))
+    sentences, moves, streak = [], {}, {}
+    if ref and ref.get("ids"):
+        ref_ids = ref["ids"]
+        ref_streak = ref.get("streak") or {}
+        for i, wid in enumerate(ids, start=1):
+            if wid in ref_ids:
+                before = ref_ids.index(wid) + 1
+                streak[wid] = ref_streak.get(wid, 1) + 1
+                if before > i:
+                    moves[wid] = ("up", tt["mv_up"].format(n=before - i), f"↑{before - i}")
+                elif before < i:
+                    moves[wid] = ("down", tt["mv_down"].format(n=i - before), f"↓{i - before}")
+                else:
+                    moves[wid] = ("same", tt["mv_same"], "=")
+            else:
+                streak[wid] = 1
+                moves[wid] = ("new", tt["mv_new"], tt["mv_new"])
+        if ref.get("top") == ids[0]:
+            weeks = ref.get("weeks", 1) + 1
+            sentences.append(t["top_stay"].format(t=top.get("title"), y=ytxt, n=weeks))
         else:
             weeks = 1
             sentences.append(t["top_new"].format(t=top.get("title"), y=ytxt))
-        fresh = len([i for i in ids if i not in set(prev["ids"])])
+        fresh = len([i for i in ids if i not in set(ref_ids)])
         sentences.append(t["changed"].format(n=fresh, total=len(ids)) if fresh else t["changed_none"])
-        if days < 5:            # a re-run in the same week keeps last week as the reference
-            new_entry = prev
-        else:
-            new_entry = {"date": today.isoformat(), "ids": ids, "top": ids[0], "weeks": weeks}
     else:
+        weeks = 1
+        streak = {wid: 1 for wid in ids}
         sentences.append(t["top_first"].format(t=top.get("title"), y=ytxt))
-        new_entry = {"date": today.isoformat(), "ids": ids, "top": ids[0], "weeks": 1}
-    history[key] = new_entry
+    history[key] = {"date": anchor.isoformat(), "ids": ids, "top": ids[0], "weeks": weeks,
+                    "streak": streak, "ref": _strip_ref(ref) if ref else None}
     g, n = top_genre(items, lang)
     if g and n >= 2:
         sentences.append(t["genre"].format(g=g, n=n, total=len(items)))
@@ -447,7 +521,11 @@ def top10_insight(key, items, lang, history, today):
         newest = max(dated, key=lambda x: x["year"]); oldest = min(dated, key=lambda x: x["year"])
         if newest["year"] != oldest["year"]:
             sentences.append(t["span"].format(t=newest.get("title"), y=newest["year"], t2=oldest.get("title"), y2=oldest["year"]))
-    return " ".join(sentences)
+    out = {}
+    for wid in ids:
+        cls, txt, short = moves.get(wid, (None, None, None))
+        out[wid] = (cls, txt, streak.get(wid, 1), short)
+    return " ".join(sentences), out
 
 
 def new_insight(items, lang, today):
@@ -465,7 +543,7 @@ def new_insight(items, lang, today):
     return text
 
 
-def title_li(item, lang, cache, rank=None):
+def title_li(item, lang, cache, rank=None, move=None):
     t = TXT[lang]
     year = item.get("year") or ""
     if item.get("end_year") and item.get("end_year") != year:
@@ -481,8 +559,15 @@ def title_li(item, lang, cache, rank=None):
         ov = ov[:OVERVIEW_MAX_CHARS].rsplit(" ", 1)[0] + "…"
     img = f'<img src="{e(item["poster_url"])}" alt="{e(item.get("title"))}" loading="lazy" width="84" height="126">' if item.get("poster_url") else ""
     rank_html = f'<div class="rank">{rank}</div>' if rank else ""
-    return (f'<li>{rank_html}{img}<div><div class="t-name">{e(item.get("title"))}</div>'
-            f'<div class="meta">{e(" · ".join(bits))}</div>'
+    badge, weeks_html = "", ""
+    if move:
+        cls, txt, weeks, short = move
+        if cls:
+            badge = f'<span class="mv {cls}" title="{e(txt)}" aria-label="{e(txt)}">{e(short)}</span>'
+        if weeks and weeks >= 2:
+            weeks_html = f'<div class="weeks">{e(t["mv_weeks"].format(n=weeks))}</div>'
+    return (f'<li>{rank_html}{img}<div><div class="t-name">{e(item.get("title"))}{badge}</div>'
+            f'{weeks_html}<div class="meta">{e(" · ".join(bits))}</div>'
             f'{f"<p class=ov>{e(ov)}</p>" if ov else ""}</div></li>')
 
 
@@ -528,6 +613,7 @@ def nav_links(region, services, lang, current_id=None):
         for s in services if s["id"] != current_id)
     other = "".join(
         f'<a href="/{COUNTRIES[r]["slug"]}/">{e(COUNTRY_NAME[r][lang])}</a>' for r in COUNTRIES if r != region)
+    svc_links += f'<a href="/{c["slug"]}/{c["combo_slug"]}/">{e(t["combo_link"])}</a>'
     if region in FREE_SERVICES and "free_link" in t:
         svc_links += f'<a href="/{c["slug"]}/{FREE_SLUG}/">{e(t["free_link"])}</a>'
     return (f'<h2>{e(t["other_services"].format(cin=cin))}</h2><div class="links">{svc_links}</div>'
@@ -553,6 +639,7 @@ def build_country(region, today, cache, history):
             p = everything[sid]
             services.append({"id": sid, "label": p.get("label") or sid, "has_top10": bool(p.get("has_top10"))})
     written = []
+    top_lists = []   # (service, {"movie": [...], "tv_series": [...]}) for the combined page
 
     for s in services:
         svc = s["label"]
@@ -563,6 +650,7 @@ def build_country(region, today, cache, history):
                 d = get_json("/api/top-shows", {"service": s["id"], "region": region, "content_type": ctype, "language": lang})
                 lists[ctype] = sorted((d or {}).get("results") or [], key=lambda x: x.get("rank") or 99)
             if lists["movie"] or lists["tv_series"]:
+                top_lists.append((s, lists))
                 h1 = t["top_h1"].format(svc=svc, cin=cin)
                 body = [f"<h1>{e(h1)}</h1>",
                         f'<p class="intro">{e(t["top_intro"].format(svc=svc, cin=cin, date=date))}{alias_text(s["id"], lang)}</p>',
@@ -575,12 +663,13 @@ def build_country(region, today, cache, history):
                     items = lists[ctype]
                     if not items:
                         continue
-                    body.append(f"<h2>{e(label)}</h2>")
-                    ins = top10_insight(f"{region}/{s['id']}/{ctype}", items, lang, history, today)
+                    body.append(f"<h2>{e(t['top_h2_' + ctype].format(svc=svc))}</h2>")
+                    ins, moves = top10_analyse(f"{region}/{s['id']}/{ctype}", items, lang, history, today)
                     if ins:
                         body.append(f'<p class="insight">{e(ins)}</p>')
                     body.append('<ol class="titles">')
-                    body += [title_li(it, lang, cache, rank=it.get("rank") or i) for i, it in enumerate(items, start=1)]
+                    body += [title_li(it, lang, cache, rank=it.get("rank") or i, move=moves.get(it.get("watchmode_id")))
+                             for i, it in enumerate(items, start=1)]
                     body.append("</ol>")
                     if first:
                         body.append(about_box(lang, app_link))
@@ -637,12 +726,18 @@ def build_country(region, today, cache, history):
         else:
             print(f"  - {region}/{s['id']} new: nothing — kept previous page if any")
 
+    # All services' Top 10 side by side
+    written += build_combined(region, today, top_lists, services)
+
     # Free, legal services tonight
     free_written = build_free(region, today, cache, plats, services)
     written += free_written
 
     # Hub page for the country (links to whatever pages exist on disk)
     rows = []
+    if (ROOT / c["slug"] / c["combo_slug"] / "index.html").exists():
+        rows.append(f'<div class="svc"><strong>{e(t["combo_h1"].format(cin=cin))}</strong><div class="links">'
+                    f'<a href="/{c["slug"]}/{c["combo_slug"]}/">{e(t["combo_link"])}</a></div></div>')
     if (ROOT / c["slug"] / FREE_SLUG / "index.html").exists() and "free_link" in t:
         rows.append(f'<div class="svc"><strong>{e(t["free_h1"].format(cin=cin))}</strong><div class="links">'
                     f'<a href="/{c["slug"]}/{FREE_SLUG}/">{e(t["free_link"])}</a></div></div>')
@@ -666,6 +761,67 @@ def build_country(region, today, cache, history):
             lang, t["hub_title"].format(cin=cin), t["hub_desc"].format(cin=cin), f'{SITE}/{c["slug"]}/', body)))
         print(f"  ✓ {written[-1]}")
     return written
+
+
+def build_combined(region, today, top_lists, services):
+    """No. 1–3 of every service's official Top 10 side by side, plus titles
+    that are in more than one service's chart this week."""
+    if len(top_lists) < 2:
+        return []
+    c = COUNTRIES[region]
+    lang = c["lang"]
+    t = TXT[lang]
+    cin = COUNTRY_IN[lang][region]
+    date = fmt_date(today, lang)
+    names = ", ".join(s["label"] for s, _ in top_lists)
+    body = [f'<h1>{e(t["combo_h1"].format(cin=cin))}</h1>',
+            f'<p class="intro">{e(t["combo_intro"].format(cin=cin, date=date))}</p>',
+            f'<a class="cta" href="/">{e(t["cta_new"])}</a><p class="cta-note">{e(t["cta_note"])}</p>']
+    ld = []
+    first = True
+    for ctype, head in (("tv_series", t["combo_series"]), ("movie", t["combo_movies"])):
+        boxes = []
+        for s, lists in top_lists:
+            items = lists.get(ctype) or []
+            if not items:
+                continue
+            lis = "".join(f'<li>{e(it.get("title"))}{f" ({it["year"]})" if it.get("year") else ""}</li>' for it in items[:3])
+            boxes.append(f'<div class="box"><strong>{e(s["label"])}</strong><ol>{lis}</ol>'
+                         f'<a href="/{c["slug"]}/{s["id"]}/top-10/">{e(t["combo_full"])} {e(s["label"])} →</a></div>')
+        if boxes:
+            body.append(f"<h2>{e(head)}</h2>")
+            body.append(f'<div class="combo">{"".join(boxes)}</div>')
+            if first:
+                body.append(about_box(lang, "/"))
+                first = False
+    # titles in several services' charts
+    seen = {}
+    for s, lists in top_lists:
+        for ctype in ("movie", "tv_series"):
+            for it in lists.get(ctype) or []:
+                wid = it.get("watchmode_id")
+                if not wid:
+                    continue
+                entry = seen.setdefault(wid, {"item": it, "svcs": []})
+                if s["label"] not in entry["svcs"]:
+                    entry["svcs"].append(s["label"])
+    multi = [v for v in seen.values() if len(v["svcs"]) >= 2]
+    multi.sort(key=lambda v: (-len(v["svcs"]), v["item"].get("title") or ""))
+    if multi:
+        body.append(f'<h2>{e(t["combo_multi"])}</h2><ul class="titles">')
+        for v in multi[:10]:
+            it = v["item"]
+            img = f'<img src="{e(it["poster_url"])}" alt="{e(it.get("title"))}" loading="lazy" width="84" height="126">' if it.get("poster_url") else ""
+            body.append(f'<li>{img}<div><div class="t-name">{e(it.get("title"))}</div>'
+                        f'<p class="ov">{e(t["combo_multi_note"].format(svcs=", ".join(v["svcs"])))}</p></div></li>')
+        body.append("</ul>")
+    body.append(nav_links(region, services, lang))
+    url = f'{SITE}/{c["slug"]}/{c["combo_slug"]}/'
+    path = write([c["slug"], c["combo_slug"]], page_html(
+        lang, t["combo_title"].format(cin=cin), t["combo_desc"].format(cin=cin, svcs=names, date=date),
+        url, "\n".join(body), None, app_link="/"))
+    print(f"  ✓ {path}")
+    return [path]
 
 
 def build_free(region, today, cache, plats, services):
