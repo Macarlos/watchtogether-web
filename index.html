@@ -2204,7 +2204,7 @@
 
   <div class="bulb-rail" id="bulbRailBottom"></div>
 
-  <footer><span id="verTap">Watch2Night v5.16</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
+  <footer><span id="verTap">Watch2Night v5.17</span> · <span data-i18n="footer_line">Streaming availability powered by Movie of the Night</span> · <a href="about.html" style="color:inherit;" data-i18n="about_link">About & FAQ</a> · <a href="legal.html" style="color:inherit;" data-i18n="legal_privacy_link">Legal & Privacy</a> · <a href="blog/index.html" style="color:inherit;" data-i18n="blog_link">Blog</a> · <a href="mailto:feedback@watch2night.com?subject=Watch2Night%20feedback" style="color:inherit;" data-i18n="contact_link">Contact</a><span id="adPrivacyWrap" hidden> · <a href="#" id="adPrivacyLink" style="color:inherit;" data-i18n="ad_privacy_link">Ad privacy settings</a></span> · Top 10: <a href="/pl/" style="color:inherit;" hreflang="pl">PL</a> · <a href="/us/" style="color:inherit;">US</a> · <a href="/gb/" style="color:inherit;">UK</a> · <a href="https://db-ip.com" target="_blank" rel="noopener" style="color:inherit;">IP Geolocation by DB-IP</a></footer>
 
   <div class="cookie-notice" id="cookieNotice" style="display:none;">
     <p id="cookieNoticeText" data-i18n="cookie_notice_text">We use local storage to remember your picks and a random anonymous ID to count visits. Ads on this site are served by Google AdSense, which may use cookies to show and measure ads. Where the law requires it, you will be asked for consent.</p>
@@ -5660,8 +5660,22 @@ const TRANSLATIONS = {
     TEST_BANNER_ID: 'ca-app-pub-3940256099942544/6300978111',   // Google's public demo units
     TEST_REWARD_ID: 'ca-app-pub-3940256099942544/5224354917',
     FREE_HOURS: 24,
-    KEY: 'w2n_adfree_until_v1'
+    KEY: 'w2n_adfree_until_v1',
+    // v5.17: welcome period. A new device sees no ads (no banner, no video
+    // balloon) for its first WELCOME_DAYS days. New users tap ads by accident
+    // most while they are still learning the app; this also keeps sudden
+    // waves of new users (e.g. from a campaign) from creating invalid traffic.
+    WELCOME_DAYS: 3,
+    FIRST_SEEN_KEY: 'w2n_first_seen_v1'
   };
+  function welcomeUntil(){
+    let first = 0;
+    try {
+      first = parseInt(localStorage.getItem(ADS.FIRST_SEEN_KEY) || '0', 10) || 0;
+      if (!first) { first = Date.now(); localStorage.setItem(ADS.FIRST_SEEN_KEY, String(first)); }
+    } catch(e) { first = Date.now(); }   // no storage: treat as new (no ads)
+    return first + ADS.WELCOME_DAYS * 86400000;
+  }
   let adsReadyPromise = null;
   let adsShown = false;
   let adsExpiryTimer = null;
@@ -5683,9 +5697,11 @@ const TRANSLATIONS = {
     if (ADS.TEST_MODE) return kind === 'banner' ? ADS.TEST_BANNER_ID : ADS.TEST_REWARD_ID;
     return kind === 'banner' ? ADS.BANNER_ID : ADS.REWARD_ID;
   }
-  function adFreeUntil(){
+  function rewardFreeUntil(){
     try { return Number(localStorage.getItem(ADS.KEY)) || 0; } catch(e) { return 0; }
   }
+  // Ads stay off until the later of: the rewarded-video 24 h, or the welcome period.
+  function adFreeUntil(){ return Math.max(rewardFreeUntil(), welcomeUntil()); }
   function isAdFree(){ return adFreeUntil() > Date.now(); }
 
   // Diagnostics: every ad step is written to the console ("[W2N ads]"). With the
